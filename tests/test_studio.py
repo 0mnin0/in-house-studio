@@ -452,6 +452,21 @@ class Program(unittest.TestCase):
             server.server_close()
 
 
+    def test_only_one_setup_at_a_time(self):
+        home = os.path.join(WORK, "busy")
+        os.makedirs(os.path.join(home, "data"))
+        with open(os.path.join(home, "data", "setup.lock"), "w") as f:
+            if os.name != "nt":
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX)
+            for args, word in ((("setup", "--engines", "none", "--only-program", "--yes"), "Another setup"), (("remove", "--yes"), "Nothing was deleted")):
+                code, out, err = studio(*args, home=home, pc=pc())
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(word, out)
+        self.assertEqual(studio("remove", "--yes", home=home)[0], 0)
+        self.assertEqual(os.listdir(home), [])
+
+
 class Start(unittest.TestCase):
     def test_goes_on_without_a_switch_this_pc_does_not_know(self):
         import cli as C
