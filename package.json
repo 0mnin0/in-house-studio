@@ -1,0 +1,12 @@
+{
+  "name": "in-house-studio",
+  "version": "1.0.0",
+  "description": "Check the licence of any AI model, see what a finished file gives away, and make images, clips and short films on your own PC.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Armin Mujic (https://github.com/0mnin0)",
+  "repository": "github:0mnin0/in-house-studio",
+  "engines": { "node": ">=20" },
+  "bin": { "in-house-studio": "tools/cli.mjs" },
+  "scripts": { "test": "node --test" }
+}

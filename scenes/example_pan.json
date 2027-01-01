@@ -1,0 +1,23 @@
+{
+ "video_style": "Photorealistic cinematography on 35mm film, one uninterrupted continuous shot.",
+ "lighting": "Cold blue dusk over the sea, one warm beam from the lamp of a lighthouse, soft light in thin mist.",
+ "perspective_view": "Low camera on wet rock, vertical framing, the lighthouse in the upper third, the sea on the left.",
+ "subjects_lifecycle": [],
+ "init_frame_visual_description": "A small white lighthouse stands on a dark rock at dusk. Wet stone fills the foreground, heavy swell rolls in from the left. The lamp is lit and its warm beam reaches into thin mist under a deep blue sky.",
+ "events": [
+  {
+   "event_index": 0,
+   "time_range_sec": "0 to 5",
+   "event_description": "Waves roll against the rock and break into fine spray that drifts to the right. The warm beam turns slowly through the mist and passes over the wet stone in the foreground. The view moves steadily closer to the lighthouse.",
+   "camera_motion": [
+    {"time_range_sec": "0 to 5", "camera_motion": ["dolly_forward"]}
+   ],
+   "contained_actions": []
+  }
+ ],
+ "quality": {
+  "video_quality": "High resolution, clean detail in stone, water and mist, stable structures, fine film grain.",
+  "text_logos_overlays": null,
+  "artifacts": null
+ }
+}

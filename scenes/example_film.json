@@ -1,0 +1,17 @@
+{
+ "target": "../projects/example/finished/film.mp4",
+ "format": "portrait",
+ "look": "cinema",
+ "grain": 1.0,
+ "fade_in": 0.4,
+ "fade_out": 0.8,
+ "scenes": [
+  {"file": "../projects/example/masters/espresso_0_ltx_1000.mov", "from": 0.8, "to": 4.2},
+  {"file": "../projects/example/masters/lighthouse_0_ltx_1000.mov", "from": 0.8, "to": 5.0},
+  {"file": "../projects/example/masters/terrarium_0_ltx_1000.mov", "from": 0.6, "to": 4.0, "blend": 0.5}
+ ],
+ "texts": [
+  {"text": "Three small rooms\nmade of light.", "from": 0.8, "to": 3.2, "height": 0.3}
+ ],
+ "note": "Change file names and cuts after you have chosen. blend = cross-fade from the scene before, in seconds, only between clips of the same size. volume = a scene louder or quieter, in dB. music = {file, lufs, from, fade_in, fade_out}."
+}
