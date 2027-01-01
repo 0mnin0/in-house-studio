@@ -231,8 +231,8 @@ function Save-Profile($changes) {
 }
 function Get-Sha256($file) {
     # Not Get-FileHash: PowerShell 5.1 doesn't find it when it was started from PowerShell 7.
-    $s = [IO.File]::OpenRead($file); $h = [Security.Cryptography.SHA256]::Create()
-    try { return [BitConverter]::ToString($h.ComputeHash($s)) -replace '-' } finally { $s.Dispose(); $h.Dispose() }
+    if (-not $OnWindows) { return (& sha256sum $file).Split(' ')[0] }
+    return (& (Join-Path $env:SystemRoot 'System32\certutil.exe') -hashfile $file SHA256)[1] -replace ' '
 }
 function Get-Program {
     # Single connection, continues where it stopped, compared with its checksum before it is used.
