@@ -4,6 +4,7 @@ Runs with the Python of ComfyUI. Writes only to its own folder, listens only on 
 """
 import argparse
 import asyncio
+import contextlib
 import hashlib
 import html
 import http.client
@@ -43,11 +44,11 @@ HF = (os.environ.get("HF_ENDPOINT") or "https://huggingface.co").rstrip("/")
 
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")                      # one connection instead of many, that gets through on weak lines too
-if "HF_HOME" not in os.environ:                                       # the sign-in stays in this folder, an existing one is only read
-    existing = os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "token")
-    os.environ["HF_HOME"] = os.path.join(DATA, "huggingface")
-    if os.path.exists(existing) and not os.path.exists(os.path.join(DATA, "huggingface", "token")):
-        os.environ.setdefault("HF_TOKEN_PATH", existing)
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")
+# The sign-in stays in this folder. One the user already has somewhere else is only read: the library would renew it there, so it never gets that path.
+OTHER_SIGN_IN = os.environ.setdefault("STUDIO_OTHER_SIGN_IN", os.path.expandvars(os.environ.pop("HF_TOKEN_PATH", "")) or os.path.join(
+    os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface"), "token"))
+os.environ["HF_HOME"] = os.path.join(DATA, "huggingface")
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
         stream.reconfigure(encoding="utf-8", errors="replace")
@@ -215,7 +216,7 @@ def look_in(folders, d):
 
 def no_access(d, code):
     page = f"https://huggingface.co/{d['repo']}"
-    return StudioError(f"{d['name']}: " + (f"you are not signed in to Hugging Face yet (studio setup sign-in), and the terms on {page} have to be accepted by you" if code == 401 else
+    return StudioError(f"{d['name']}: " + (f"you are not signed in to Hugging Face, or the sign-in has ended (studio setup sign-in). The terms on {page} have to be accepted by you too" if code == 401 else
                                            f"the terms on {page} are not accepted yet for your account. Open the page, read them and accept them yourself"))
 
 
@@ -225,10 +226,7 @@ def fetch(k, patience=5, pause=10):
     part = os.path.join(DATA, "download", k + ".part")
     os.makedirs(os.path.dirname(part), exist_ok=True)
     size = lambda: os.path.getsize(part) if os.path.exists(part) else 0
-    token = None
-    if d["gated"]:
-        from huggingface_hub import get_token
-        token = get_token()
+    token = hf_token() if d["gated"] else None
     url = f"{HF}/{d['repo']}/resolve/{d['revision']}/{d['path']}"
     misses = 0
     while (begin := size()) != d["bytes"]:
@@ -296,27 +294,37 @@ def b_setup(a):
     row = list(dict.fromkeys(k for e in engines for k in ENGINES[e]["files"]))
     PROGRESS.clear()
     errors = []
-    for nr, k in enumerate(row):
+
+    def show(nr, k):
+        progress(now=FILES[k]["name"], nr=nr + 1, of=len(row), missing_gb=round(sum(FILES[x]["bytes"] for x in row if not have(x)) / 1e9, 1), part_gb=0, errors=errors)
+    for nr, k in enumerate(row):                                      # first what is already here
         d = FILES[k]
-        progress(now=d["name"], nr=nr + 1, of=len(row), missing_gb=round(sum(FILES[x]["bytes"] for x in row if not have(x)) / 1e9, 1), part_gb=0, errors=errors)
         if have(k):
             continue
+        show(nr, k)
+        for p in ([place_of(d)] if os.path.exists(place_of(d)) else []) + look_in(a.models_from or [], d):
+            try:
+                accept(k, p, link=p != place_of(d))
+                break
+            except (StudioError, ValueError, OSError) as e:
+                say(f"  {e}, {p} is not used")
+    part = lambda k: os.path.join(DATA, "download", k + ".part")
+    open_gb = sum(FILES[k]["bytes"] - (os.path.getsize(part(k)) if os.path.exists(part(k)) else 0) for k in row if not have(k)) / 1e9
+    if open_gb and free_gb() < open_gb + RESERVE_GB:                  # all together, before hours of downloading end at a full disk
+        raise StudioError(f"Not enough disk space: {free_gb():.0f} GB left, {open_gb + RESERVE_GB:.0f} GB needed for everything that is still missing. Nothing was downloaded. Choose fewer engines or make space")
+    for nr, k in enumerate(row):
+        d = FILES[k]
+        if have(k):
+            continue
+        show(nr, k)
         try:
-            for p in ([place_of(d)] if os.path.exists(place_of(d)) else []) + look_in(a.models_from or [], d):
-                try:
-                    accept(k, p, link=p != place_of(d))
-                    break
-                except ValueError as e:
-                    say(f"  {e}, {p} is not used")
-            if have(k):
-                continue
             say(f"[{nr + 1}/{len(row)}] {d['name']} ({d['bytes'] / 1e9:.1f} GB) from {d['repo']}")
-            t, part = time.time(), fetch(k)
+            t, file = time.time(), fetch(k)
             say(f"  {d['bytes'] / 1e6 / max(1, time.time() - t):.0f} MB/s")
             try:
-                accept(k, part)
+                accept(k, file)
             except ValueError:
-                os.remove(part)                                       # never used, next time from the beginning
+                os.remove(file)                                       # never used, next time from the beginning
                 raise
         except (StudioError, ValueError, OSError) as e:
             say(f"  ERROR: {e}")
@@ -327,54 +335,102 @@ def b_setup(a):
         say("Still missing: " + ", ".join(missing) + ". The same command goes on from here.")
         return 1
     import self_test
-    if self_test.run(comfy=not a.no_comfyui):
+    progress(testing=True)
+    try:
+        problems = self_test.run(comfy=not a.no_comfyui)
+    finally:
+        progress(testing=False)
+    if problems:
         return 1
     say("\nReady. You can now write, for example: " + ("Make three pictures of a forest growing out of an old book, warm desk lamp." if any(e in PICTURE_ENGINES for e in engines)
                                                       else "Take this picture and let fog drift through the trees."))
     return 0
 
 
+def hf_token():
+    """The sign-in of the studio, or one the user already has somewhere else. That one is only read."""
+    from huggingface_hub import get_token
+    mine = get_token()
+    if mine:
+        return mine
+    try:
+        with open(OTHER_SIGN_IN, encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def ask_hub(do, *a, **k):
+    """Gives the answer of Hugging Face and None, or None and the number of the error."""
+    from huggingface_hub.errors import HfHubHTTPError
+    try:
+        return do(*a, **k), None
+    except HfHubHTTPError as e:
+        return None, getattr(e.response, "status_code", 0)
+    except Exception as e:                                            # no connection, name not found, too slow
+        raise StudioError(f"Hugging Face can't be reached ({type(e).__name__}). Check the connection and start the same command again") from None
+
+
 def sign_in():
     """Sign-in to Hugging Face in the browser. Asks nothing here, shows no code here."""
-    from huggingface_hub import get_token, login, whoami
-    if get_token():
-        say("Already signed in as", whoami()["name"])
-        return 0
-    import contextlib
+    from huggingface_hub import login, whoami
+    from huggingface_hub.errors import DeviceCodeError
+    t = hf_token()
+    if t:
+        who, code = ask_hub(whoami, token=t)
+        if who:
+            say("Already signed in as", who["name"])
+            return 0
+        if code != 401:
+            raise StudioError(f"Hugging Face answered {code}. Try again later")
+        if os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN"):
+            raise StudioError("The sign-in in the environment variable HF_TOKEN is no longer valid. Remove the variable and start the same command again")
+        say("The old sign-in is no longer valid, so here is a new one.")
     import io
     import webbrowser
     opened = []
 
     class Catch(io.StringIO):
         def write(self, t):
-            m = re.search(r"https://\S+", t)
+            m = re.search(r"https?://\S+", t)
             if m and not opened:
                 opened.append(webbrowser.open(m[0]))
                 sys.__stdout__.write("Your browser opens a page of Hugging Face. Sign in there and confirm. Waiting ...\n" if opened[0] else
                                      "The browser could not be opened. Start this command in a window of your own.\n")
                 sys.__stdout__.flush()
             return len(t)
-    sys.stdin = open(os.devnull)                                      # without a keyboard the library takes the way through the browser
-    with contextlib.redirect_stdout(Catch()):
-        login()
-    say("Signed in as", whoami()["name"])
+    keyboard, sys.stdin = sys.stdin, io.StringIO()                    # without a keyboard the library takes the way through the browser. NUL counts as one on Windows
+    try:
+        with contextlib.redirect_stdout(Catch()):
+            login(skip_if_logged_in=False)
+    except DeviceCodeError as e:
+        why = {"access_denied": "was refused", "expired_token": "took too long"}.get(str(getattr(e.error_code, "value", e.error_code)), "did not work, Hugging Face gave no usable answer")
+        raise StudioError(f"The sign-in {why}. Start it again: studio setup sign-in") from None
+    finally:
+        sys.stdin = keyboard
+    who, code = ask_hub(whoami, token=hf_token())
+    if not who:
+        raise StudioError(f"The sign-in did not work, Hugging Face answered {code}")
+    say("Signed in as", who["name"])
     return 0
 
 
 def access():
     """Checks without a download whether the terms of the engines with conditions are accepted."""
     from huggingface_hub import HfApi
-    good = True
+    good, t = True, hf_token()
     for repo in sorted({d["repo"] for d in FILES.values() if d["gated"]}):
         if all(have(k) for k, d in FILES.items() if d["repo"] == repo):
             say(f"{repo}: the files are already here")
             continue
-        try:
-            HfApi().auth_check(repo)
+        code = ask_hub(HfApi().auth_check, repo, token=t)[1] if t else 401
+        if code is None:
             say(f"{repo}: accepted")
-        except Exception as e:
-            good = False
-            say(f"{repo}: not accepted yet ({type(e).__name__}). Open https://huggingface.co/{repo}, read the terms and accept them yourself.")
+            continue
+        good = False
+        say(f"{repo}: " + ("you are not signed in, or the sign-in has ended. First: studio setup sign-in" if code == 401 else
+                           f"not accepted yet. Open https://huggingface.co/{repo}, read the terms and accept them yourself." if code in (403, 404) else
+                           f"Hugging Face answered {code}. Try again later"))
     return 0 if good else 1
 
 
@@ -542,25 +598,42 @@ def start(switches=None, timeout=240):
     raise StudioError("ComfyUI did not start. Its last lines are above.")
 
 
+def ours(pid, *words):
+    """The process with this number, if it is the one we started. After a restart Windows gives the same number to somebody else."""
+    import psutil
+    try:
+        p = psutil.Process(pid)
+        line = " ".join(p.cmdline()).casefold()
+        return p if p.status() != psutil.STATUS_ZOMBIE and all(w.casefold() in line for w in words) else None
+    except (psutil.Error, TypeError, ValueError, OSError):            # gone, or a process of Windows nobody may look at
+        return None
+
+
+def end_all(p, timeout):
+    """The process first, otherwise it restarts what was just ended, then its helpers."""
+    import psutil
+    try:
+        helpers = p.children(recursive=True)
+    except psutil.Error:
+        helpers = []
+    for x in [p] + helpers:
+        with contextlib.suppress(psutil.Error):                       # short helpers like nvidia-smi are sometimes gone already
+            x.terminate()
+    psutil.wait_procs([p], timeout=timeout)
+
+
 def off():
     """Ends only the ComfyUI that this tool has started."""
     import psutil
     s = read(os.path.join(DATA, "server.json"))
     if not s:
         return False
-    try:
-        p = psutil.Process(s["pid"])
-        if DATA in " ".join(p.cmdline()):
-            for x in [p] + p.children(recursive=True):
-                try:
-                    x.terminate()
-                except psutil.NoSuchProcess:
-                    pass
-            psutil.wait_procs([p], timeout=20)
+    p = ours(s.get("pid"), DATA)
+    if p:
+        end_all(p, 20)
+        with contextlib.suppress(psutil.Error):
             if p.is_running():
                 p.kill()
-    except psutil.NoSuchProcess:
-        pass
     os.remove(os.path.join(DATA, "server.json"))
     return True
 
@@ -1170,13 +1243,21 @@ def in_background(command, arguments):
 
 
 def running(command):
-    import psutil
     m = read(os.path.join(LOGS, f"{command}.pid.json"))
+    return ours(m.get("pid"), os.path.abspath(__file__), command) if m else None
+
+
+@contextlib.contextmanager
+def noted(command):
+    """Writes down that a long command is running, also without --background: it can't run twice then, and --stop finds it."""
+    path = os.path.join(LOGS, f"{command}.pid.json")
+    write(path, {"pid": os.getpid(), "since": now()})
     try:
-        p = psutil.Process(m["pid"]) if m else None
-        return p if p and p.is_running() and p.status() != psutil.STATUS_ZOMBIE and os.path.abspath(__file__) in " ".join(p.cmdline()) else None
-    except psutil.NoSuchProcess:
-        return None
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            if (read(path) or {}).get("pid") == os.getpid():
+                os.remove(path)
 
 
 def halt(command):
@@ -1185,13 +1266,9 @@ def halt(command):
     if not p:
         say(f"{command} is not running.")
         return 0
-    import psutil
-    for x in [p] + p.children(recursive=True):                        # the process first, otherwise it restarts what was just ended
-        try:
-            x.terminate()
-        except psutil.NoSuchProcess:                                  # short helpers like nvidia-smi are sometimes gone already
-            pass
-    psutil.wait_procs([p], timeout=10)
+    end_all(p, 10)
+    with contextlib.suppress(OSError):
+        os.remove(os.path.join(LOGS, f"{command}.pid.json"))
     if command != "setup":
         off()
     say(f"{command} stopped. The same command goes on from here.")
@@ -1208,7 +1285,8 @@ def b_wait(a):
         return 0
     while True:
         if a.what in ENGINES:
-            if ready(a.what):
+            s = read(os.path.join(LOGS, "setup.json")) or {}
+            if ready(a.what) and not (running("setup") and s.get("testing")):      # the self-test uses ComfyUI itself, that takes a minute
                 say(f"{ENGINES[a.what]['name']} is complete and checked.")
                 return 0
             if not running("setup"):
@@ -1337,7 +1415,15 @@ def main(argv=None):
             return in_background(a.command, [x for x in argv if x != "--background"])
         do = {"setup": b_setup, "picture": b_picture, "sample": lambda a: b_clip(a, True), "shoot": lambda a: b_clip(a, False), "compare": b_compare, "film": b_film, "look": b_look,
               "measure": b_measure, "night": b_night, "pick": b_pick, "status": b_status, "wait": b_wait, "off": lambda _: say("ComfyUI is off, the graphics card is free." if off() else "ComfyUI was not running.")}
-        r = do[a.command](a)
+        if a.command in BACKGROUND and not getattr(a, "what", None):
+            p = running(a.command)
+            if p and p.pid != os.getpid():
+                say(f"{a.command} is already running. How far it is: studio status")
+                return 0
+            with noted(a.command):
+                r = do[a.command](a)
+        else:
+            r = do[a.command](a)
         return r if isinstance(r, int) else 0
     except (StudioError, ConnectionError, ValueError, OSError) as e:
         say("ERROR:", e)

@@ -83,14 +83,29 @@ function Get-Pc {
 
 function Get-Files($engine) { foreach ($k in $engine.files) { $Models.files.$k } }
 function Get-DownloadGb($engine) { ((Get-Files $engine) | Measure-Object -Property bytes -Sum).Sum / 1e9 }
-function Test-Installed($engine) {
+function Get-FileSize($path) { if (Test-Path -LiteralPath $path) { (Get-Item -LiteralPath $path).Length } else { 0 } }
+function Get-OpenFiles($engines) {
+    # The files that are not here yet. A file of two engines counts once.
     $checked = Read-Json (Join-Path $Data 'checked.json')
-    foreach ($k in $engine.files) {
+    foreach ($k in @($engines | ForEach-Object { $_.files } | Select-Object -Unique)) {
         $f = $Models.files.$k
-        if (-not $checked -or -not $checked.$k -or -not (Test-Path -LiteralPath (Join-Path $Data "models/$($f.folder)/$($f.name)"))) { return $false }
+        if (-not $checked -or -not $checked.$k -or -not (Test-Path -LiteralPath (Join-Path $Data "models/$($f.folder)/$($f.name)"))) { $k }
     }
-    return $true
 }
+function Get-OpenGb($engines) {
+    # Still to download, without what an interrupted download already has.
+    $sum = 0.0
+    foreach ($k in @(Get-OpenFiles $engines)) { $sum += $Models.files.$k.bytes - (Get-FileSize (Join-Path $Data "download/$k.part")) }
+    return $sum / 1e9
+}
+function Test-NeedsProgram { return -not $Profile_.comfyui -and -not (Test-Path -LiteralPath (Join-Path $Root 'comfyui')) }
+function Get-NeededGb($engines) {
+    # Disk space for the rest of the download, for working afterwards, and for ComfyUI if it is not here yet.
+    $need = (Get-OpenGb $engines) + ($engines | ForEach-Object { $WORK_GB[$_.kind] } | Measure-Object -Maximum).Maximum
+    if (Test-NeedsProgram) { $need += ($Models.program.bytes - (Get-FileSize (Join-Path $Data 'download/comfyui.part')) + $Models.program.unpacked_bytes_about) / 1e9 }
+    return $need
+}
+function Test-Installed($engine) { return -not @(Get-OpenFiles @($engine)).Count }
 function Find-Country([string]$text) {
     # English, German or own name, or two letters. Returns the code and the English name.
     $t = $text.Trim().ToLowerInvariant()
@@ -132,8 +147,7 @@ function Get-Fit($engine, $pc, $installed) {
     $vram = if ($pc.card) { [math]::Round($pc.card.memory_mib / 1024) } else { 0 }
     if ($pc.system -notlike 'Windows 1*' -or $vram -lt 8 -or $pc.memory_gb -lt 15) { return 'no' }
     if (-not $installed) {
-        $need = (Get-DownloadGb $engine) + $WORK_GB[$engine.kind]
-        if (-not (Test-Path (Join-Path $Root 'comfyui')) -and -not $Profile_.comfyui) { $need += ($Models.program.bytes + $Models.program.unpacked_bytes_about) / 1e9 }
+        $need = Get-NeededGb @($engine)
         if ($pc.disk_free_gb -lt $need) { return "needs $([math]::Ceiling($need - $pc.disk_free_gb)) GB more disk space" }
     }
     if ($vram -ge 12 -and $pc.memory_gb -ge 30 -and $pc.system -eq 'Windows 11' -and $engine.measured) { return 'measured' }
@@ -198,7 +212,7 @@ function Show-Check($r) {
         Write-Row @($e.name, $e.gives, "$([math]::Round($e.download_gb)) GB".PadLeft(6), $e.fits, $time, $e.licence) $w
     }
     Write-Host ''
-    Write-Output-Wrapped "Times from our test laptop, yours will differ. Not legal advice. Licences read on $(([datetime]$r.licences_read_on).ToString('d MMM yyyy', [Globalization.CultureInfo]::InvariantCulture))."
+    Write-Output-Wrapped "Measured on our laptop with an RTX 4080 and 12 GB, your times will differ. Not legal advice. Licences read on $(([datetime]$r.licences_read_on).ToString('d MMM yyyy', [Globalization.CultureInfo]::InvariantCulture))."
 
     $notes = @()
     $fits = @($r.engines | Where-Object { $_.fits -ne 'no' }).Count
@@ -234,12 +248,18 @@ function Get-Sha256($file) {
     if (-not $OnWindows) { return (& sha256sum $file).Split(' ')[0] }
     return (& (Join-Path $env:SystemRoot 'System32\certutil.exe') -hashfile $file SHA256)[1] -replace ' '
 }
+function Get-Lock {
+    # Windows gives it back by itself when this window is closed. Nothing if another setup has it.
+    try { return [IO.File]::Open((Join-Path $Data 'setup.lock'), 'OpenOrCreate', 'ReadWrite', 'None') } catch [IO.IOException] { return $null }
+}
 function Get-Program {
     # Single connection, continues where it stopped, compared with its checksum before it is used.
     $p = $Models.program; $part = Join-Path $Data 'download/comfyui.part'
     New-Item -ItemType Directory -Force (Split-Path $part) | Out-Null
+    $script:Lock = Get-Lock
+    if (-not $script:Lock) { Stop-With 'Another setup is downloading ComfyUI right now. Wait for it, then start the same command again.' }
     $curl = if ($OnWindows) { Join-Path $env:SystemRoot 'System32\curl.exe' } else { 'curl' }
-    $size = { if (Test-Path -LiteralPath $part) { (Get-Item -LiteralPath $part).Length } else { 0 } }
+    $size = { Get-FileSize $part }
     for ($try = 1; (& $size) -lt $p.bytes; $try++) {
         if ($try -gt 5) { Stop-With 'The download of ComfyUI stopped five times. Start the same command again later, it continues at the same place.' }
         if ((Get-Pc).disk_free_gb -lt ($p.bytes - (& $size) + $p.unpacked_bytes_about) / 1e9 + 2) { Stop-With 'Not enough disk space for ComfyUI.' }
@@ -263,6 +283,7 @@ function Get-Program {
         try { [IO.Directory]::Move((Join-Path $to $p.top_folder), (Join-Path $Root 'comfyui')); break } catch { if ($try -ge 10) { throw }; Start-Sleep 3 }
     }
     Remove-Tree $to; [IO.File]::Delete($part)
+    $script:Lock.Dispose()
     Write-Host "ComfyUI $($p.version) is ready."
 }
 function Find-Python {
@@ -277,6 +298,7 @@ function Invoke-Setup($opt, $words) {
         if (-not $py) { Stop-With 'ComfyUI is not here yet. First: studio setup --engines ... --yes' }
         & $py -s -B (Join-Path $Code 'cli.py') setup $words[0]; exit $LASTEXITCODE
     }
+    if ($words.Count) { Stop-With "I don't know `"$($words -join ' ')`". Several engines go together with commas: --engines zimage,flux. Nothing was changed." }
     $r = Get-Check $opt
     if (-not $opt.'no-table') { Show-Check $r }
     $ids = @($r.engines | ForEach-Object { $_.id })
@@ -284,13 +306,13 @@ function Invoke-Setup($opt, $words) {
     $want = @($opt.engines -split '[,\s]+' | Where-Object { $_ -and $_ -ne 'none' })
     foreach ($w in $want) { if ($ids -notcontains $w) { Stop-With "There is no engine called `"$w`". Choose from: $($ids -join ', ')" } }
     $chosen = @($r.engines | Where-Object { $want -contains $_.id })
-    $own = -not $opt.comfyui -and -not $Profile_.comfyui
-    $program = $own -and -not (Test-Path (Join-Path $Root 'comfyui'))
-    $gb = ($chosen | Where-Object { -not $_.installed } | Measure-Object download_gb -Sum).Sum
+    $program = -not $opt.comfyui -and (Test-NeedsProgram)
+    $open = @($chosen | Where-Object { -not $_.installed } | ForEach-Object { $Models.engines.($_.id) })
 
     Write-Output-Wrapped "Setup in $Root"
     if ($program) { Write-Host "  ComfyUI $($Models.program.version): $([math]::Round($Models.program.bytes / 1e9, 1)) GB to download, $([math]::Round($Models.program.unpacked_bytes_about / 1e9, 1)) GB unpacked" }
     foreach ($e in $chosen) { Write-Host "  $($e.name): $(if ($e.installed) { 'already installed' } else { "$($e.download_gb) GB" })" }
+    if ($open.Count) { Write-Host "  Still to download for the engines: $([math]::Round((Get-OpenGb $open), 1)) GB" }
     if ($opt.'models-from') { Write-Output-Wrapped "Files with the right checksum in $($opt.'models-from' -join ', ') are linked instead of downloaded." '  ' }
     Write-Host "  Free disk space now: $([math]::Round($r.pc.disk_free_gb)) GB"
     foreach ($e in $chosen) { if ($e.licence -ne 'yes' -and -not $r.you.complete) { Show-Conditions $e $r.you } }
@@ -298,6 +320,10 @@ function Invoke-Setup($opt, $words) {
         if ($e.fits -eq 'no') { Stop-With "$($e.name) would not run on this PC. Nothing was changed." }
         if ($e.licence -in 'no', 'paid licence needed') { Stop-With "$($e.name): $($e.licence) for your answers. Leave it out, or ask its maker. Nothing was changed." }
         if ($e.fits -like 'needs*' -and -not $opt.'models-from') { Stop-With "$($e.name) $($e.fits). Nothing was changed." }
+    }
+    if ($open.Count -and -not $opt.'models-from') {                  # linked files need no space, so then cli.py looks after linking
+        $missing = [math]::Ceiling((Get-NeededGb $open) - $r.pc.disk_free_gb)
+        if ($missing -gt 0) { Stop-With "Together these engines need $missing GB more disk space. Choose fewer, or make space first. Nothing was changed." }
     }
     Write-Host ''
     if (-not $opt.yes) { Write-Output-Wrapped 'Nothing was changed. The same command with --yes starts it.'; exit 0 }
@@ -315,9 +341,10 @@ function Invoke-Setup($opt, $words) {
     if ($save.Count) { Save-Profile $save; $script:Profile_ = Read-Json (Join-Path $Root 'profile.json') }
     if ($program) { Get-Program }
     $py = Find-Python
-    if ($py -and $OnWindows) { [IO.File]::WriteAllText((Join-Path $Data 'python.path'), $py, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)) }
+    # studio.cmd finds the own ComfyUI by itself. Another one is written down here, as a shortcut: if the path can't be read, this script finds it in the profile.
+    if ($py -and $OnWindows -and $Profile_.comfyui) { [IO.File]::WriteAllText((Join-Path $Data 'python.path'), $py, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)) }
     if ($opt.'only-program') { exit 0 }
-    if (-not $py) { Stop-With 'The Python of ComfyUI is missing. Run studio remove, then setup again.' }
+    if (-not $py) { Stop-With 'The Python of ComfyUI is missing. Delete only the folder "comfyui" here and start the same command again. The models stay.' }
     if (-not $want.Count) { exit 0 }
     $pass = @('setup', '--engines', ($want -join ','))
     foreach ($m in @($opt.'models-from')) { if ($m) { $pass += '--models-from', ([IO.Path]::GetFullPath($m)) } }
@@ -335,11 +362,25 @@ function Remove-Tree($path) {
     if (-not $full.StartsWith($Root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar)) { throw "Outside of the studio folder: $full" }
     $long = if ($OnWindows) { '\\?\' + $full } else { $full }
     if ((New-Object IO.DirectoryInfo $full).Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($full, $false); return }
-    # Git keeps some files read-only. Linked model files are left as they are, their originals share this setting.
-    foreach ($f in [IO.Directory]::EnumerateFiles($long, '*', [IO.SearchOption]::AllDirectories)) {
-        if ($f -notlike '*.safetensors' -and ([IO.File]::GetAttributes($f) -band [IO.FileAttributes]::ReadOnly)) { [IO.File]::SetAttributes($f, [IO.FileAttributes]::Normal) }
+    # Read-only files can't be deleted, Git keeps some like that. Never walk through a link into another folder.
+    $todo = New-Object Collections.Generic.Stack[string]; $todo.Push($long)
+    while ($todo.Count) {
+        $d = New-Object IO.DirectoryInfo $todo.Pop()
+        foreach ($s in $d.GetDirectories()) { if (-not ($s.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $todo.Push($s.FullName) } }
+        foreach ($f in $d.GetFiles()) {
+            if (-not ($f.Attributes -band [IO.FileAttributes]::ReadOnly)) { continue }
+            $other = if ($OnWindows -and $f.Extension -eq '.safetensors') { Get-OtherName $f.FullName }
+            [IO.File]::SetAttributes($f.FullName, [IO.FileAttributes]::Normal)
+            if ($other) { [IO.File]::Delete($f.FullName); [IO.File]::SetAttributes($other, $f.Attributes) }      # the original shares this setting, so it gets it back
+        }
     }
     [IO.Directory]::Delete($long, $true)
+}
+function Get-OtherName($file) {
+    # Another place of a linked file, outside of this folder.
+    $file = $file -replace '^\\\\\?\\'; $drive = [IO.Path]::GetPathRoot($file).TrimEnd('\')
+    $names = @(& (Join-Path $env:SystemRoot 'System32\fsutil.exe') hardlink list $file) | ForEach-Object { $drive + $_ }
+    return $names | Where-Object { -not $_.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
 function Get-SizeGb($path) {
     $sum = [long]0
@@ -352,7 +393,8 @@ function Get-SizeGb($path) {
     }
     return $sum / 1e9
 }
-function Invoke-Remove($opt) {
+function Invoke-Remove($opt, $words) {
+    if ($words.Count) { Stop-With "I don't know `"$($words -join ' ')`". Nothing was deleted." }
     $list = [ordered]@{ comfyui = 'ComfyUI with its Python'; data = 'models, caches and the sign-in of the studio'; logs = 'logs'; 'profile.json' = 'settings' }
     if ($opt.'with-projects') { $list.projects = 'YOUR PICTURES AND CLIPS' }
     $here = @($list.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) })
@@ -365,6 +407,11 @@ function Invoke-Remove($opt) {
     if (-not $opt.yes) { Write-Output-Wrapped 'Nothing was deleted. The same command with --yes deletes this list for good.'; exit 0 }
     $py = Find-Python
     if ($py) { foreach ($c in @('setup', '--stop'), @('night', '--stop'), @('measure', '--stop'), @('off')) { & $py -s -B (Join-Path $Code 'cli.py') @c | Out-Null } }
+    if (Test-Path -LiteralPath $Data) {
+        $lock = Get-Lock
+        if (-not $lock) { Stop-With 'A setup is downloading ComfyUI right now. Close its window first. Nothing was deleted.' }
+        $lock.Dispose()
+    }
     foreach ($k in $here) {
         $p = Join-Path $Root $k
         if (Test-Path -LiteralPath $p -PathType Leaf) { [IO.File]::Delete($p) }
@@ -378,9 +425,19 @@ function Invoke-Remove($opt) {
 # ------------------------------------------------------------------ Start
 
 $command = if ($args.Count) { [string]$args[0] } else { 'help' }
+if ($command -notin 'check', 'setup', 'remove', 'help') {
+    # Normally studio.cmd goes straight to cli.py. This is the way for paths it can't read.
+    $py = Find-Python
+    if (-not $py) { Stop-With 'The studio is not set up yet. Start with: studio check' }
+    $pass = $args
+    if ($PSVersionTable.PSVersion.Major -lt 6) { $pass = @($args | ForEach-Object { ([string]$_) -replace '(\\*)"', '$1$1\"' }) }      # PowerShell 5.1 loses quotes inside a text
+    & $py -s -B (Join-Path $Code 'cli.py') @pass
+    exit $LASTEXITCODE
+}
 $opt = @{}; $words = @(); $flags = 'yes', 'json', 'background', 'stop', 'with-projects', 'only-program', 'no-table', 'no-comfyui', 'help'
 for ($i = 1; $i -lt $args.Count; $i++) {
     $a = @($args[$i]) -join ','
+    if ($a -in '-h', '-?', '/?') { $a = '--help' }
     if ($a -match '^--([a-z-]+)(?:=(.*))?$') {
         $k = $Matches[1]; $v = $Matches[2]
         if ($k -notin $flags + 'country', 'use', 'revenue', 'engines', 'models-from', 'comfyui') { Stop-With "Unknown option --$k. studio help shows all commands." }
@@ -389,10 +446,12 @@ for ($i = 1; $i -lt $args.Count; $i++) {
         if ($k -eq 'models-from') { $opt[$k] = @($opt[$k]) + $v | Where-Object { $_ } } else { $opt[$k] = $v }
     } else { $words += $a }
 }
+if ($opt.help) { $command = 'help' }
 switch ($command) {
-    'check' { $r = Get-Check $opt; if ($opt.json) { $r | ConvertTo-Json -Depth 6 } else { Show-Check $r }; exit 0 }
+    'check' { if ($words.Count) { Stop-With "I don't know `"$($words -join ' ')`". Names with a space need quotes: --country `"United Kingdom`"" }
+        $r = Get-Check $opt; if ($opt.json) { $r | ConvertTo-Json -Depth 6 } else { Show-Check $r }; exit 0 }
     'setup' { Invoke-Setup $opt $words }
-    'remove' { Invoke-Remove $opt }
+    'remove' { Invoke-Remove $opt $words }
     'help' {
         Write-Host @'
 
@@ -411,9 +470,5 @@ In-house Studio
         $py = Find-Python
         if ($py) { & $py -s -B (Join-Path $Code 'cli.py') help } else { Write-Host ''; Write-Host '  More commands after the setup.'; Write-Host '' }
         exit 0
-    }
-    default {
-        if (Find-Python) { Stop-With "Use studio.cmd $command, or run studio setup once more." }
-        Stop-With 'The studio is not set up yet. Start with: studio check'
     }
 }

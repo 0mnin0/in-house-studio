@@ -154,6 +154,43 @@ class Setup(unittest.TestCase):
             self.assertIn(word, out)
             self.assertEqual(os.listdir(home), [])
 
+    def test_space_for_what_is_still_missing(self):
+        home = os.path.join(WORK, "half_done")
+        files, checked = MODELS["engines"]["ltx"]["files"], {}
+        for k in files[:-1]:                                          # everything but one file is here already
+            d = MODELS["files"][k]
+            place = os.path.join(home, "data", "models", d["folder"], d["name"])
+            os.makedirs(os.path.dirname(place), exist_ok=True)
+            open(place, "w").close()
+            checked[k] = [0, 0]
+        os.makedirs(os.path.join(home, "comfyui"))
+        with open(os.path.join(home, "data", "checked.json"), "w") as f:
+            json.dump(checked, f)
+        rest = MODELS["files"][files[-1]]["bytes"] / 1e9
+        for disk, word in ((rest + 21, "--yes starts it"), (rest + 15, "more disk space")):
+            _, out, err = studio("setup", "--engines", "ltx", home=home, pc=pc(disk=disk))
+            self.assertIn(word, out.replace("\n", " "), err)
+        os.makedirs(os.path.join(home, "data", "download"))
+        with open(os.path.join(home, "data", "download", files[-1] + ".part"), "wb") as f:
+            f.truncate(200_000_000)                                   # an interrupted download counts too
+        self.assertIn("--yes starts it", studio("setup", "--engines", "ltx", home=home, pc=pc(disk=rest + 19.9))[1].replace("\n", " "))
+
+    def test_space_for_all_engines_together(self):
+        home = os.path.join(WORK, "together")
+        code, out, _ = studio("setup", "--engines", "ltx,wan,pan2", "--yes", home=home, pc=pc(disk=90))
+        self.assertEqual(code, 1, out)
+        self.assertIn("Together these engines need", out)
+        self.assertEqual(os.listdir(home), [])
+        self.assertIn("--yes starts it", studio("setup", "--engines", "ltx,wan,pan2", home=home, pc=pc(disk=160))[1].replace("\n", " "))
+
+    def test_help_and_unknown_words_change_nothing(self):
+        home = os.path.join(WORK, "words")
+        os.makedirs(os.path.join(home, "logs"))
+        for args, word in ((("remove", "--yes", "--help"), "deletes only with --yes"), (("remove", "everything", "--yes"), "Nothing was deleted"), (("setup", "--engines", "zimage", "flux", "--yes"), "with commas"),
+                           (("check", "--country", "United", "Kingdom"), "quotes")):
+            self.assertIn(word, studio(*args, home=home, pc=pc())[1].replace("\n", " "), args)
+        self.assertEqual(os.listdir(home), ["logs"])
+
     def test_conditions_come_first(self):
         _, out, _ = studio("setup", "--engines", "ltx", home=os.path.join(WORK, "first"), pc=pc())
         self.assertIn("10 million", out)
@@ -285,6 +322,100 @@ class Download(unittest.TestCase):
         self.assertTrue(os.path.exists(right))
 
 
+class Hub(BaseHTTPRequestHandler):
+    """A tiny Hugging Face: knows one good sign-in, hands it out in the browser way, and one model with terms."""
+    asked, answer = [], {"access_token": "hf_new", "refresh_token": "r", "expires_in": 999999}
+
+    def give(self, code, data):
+        body = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        type(self).asked.append(self.path)
+        if self.path == "/oauth/device":
+            return self.give(200, dict(device_code="d", user_code="SECRET-CODE", verification_uri="http://x/device", verification_uri_complete="http://x/device?code=SECRET-CODE", interval=0, expires_in=30))
+        self.give(400 if "error" in type(self).answer else 200, type(self).answer)
+
+    def do_GET(self):
+        type(self).asked.append(self.path)
+        who = (self.headers.get("Authorization") or "")[7:]
+        if who not in ("hf_new", "hf_other"):
+            return self.give(401, {"error": "Invalid credentials"})
+        if "whoami" in self.path:
+            return self.give(200, {"name": "somebody", "type": "user", "auth": {"type": "oauth"}})
+        self.give(200 if who == "hf_other" else 403, {})
+
+    do_HEAD = do_GET
+
+    def log_message(self, *_):
+        pass
+
+
+class SignIn(unittest.TestCase):
+    def setUp(self):
+        Hub.asked, Hub.answer = [], {"access_token": "hf_new", "refresh_token": "r", "expires_in": 999999}
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Hub)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.home = tempfile.mkdtemp(dir=WORK)
+        self.other = os.path.join(self.home, "other", "token")
+        os.makedirs(os.path.dirname(self.other))
+        self.own = os.path.join(self.home, "data", "huggingface", "token")
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def run_it(self, what, url=None):
+        """In a process of its own, with a browser that only says it was opened. stdin is the null device like in the background."""
+        env = {k: v for k, v in os.environ.items() if k not in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "STUDIO_OTHER_SIGN_IN", "HF_HOME")}
+        env |= {"STUDIO_HOME": self.home, "HF_TOKEN_PATH": self.other, "HF_ENDPOINT": url or f"http://127.0.0.1:{self.server.server_port}", "PYTHONUTF8": "1", "NO_PROXY": "127.0.0.1"}
+        code = (f"import sys, webbrowser; sys.path.insert(0, {os.path.join(ROOT, 'studio')!r}); webbrowser.open = lambda u: print('BROWSER', file=sys.stderr) or True; import cli; sys.exit(cli.main(['setup', {what!r}]))")
+        r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=120)
+        self.assertNotIn("Traceback", r.stderr)
+        for secret in ("SECRET-CODE", "hf_new", "hf_other", "hf_old"):
+            self.assertNotIn(secret, r.stdout + r.stderr)
+        return r.returncode, r.stdout, r.stderr
+
+    def test_first_time(self):
+        code, out, err = self.run_it("sign-in")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("BROWSER", err)
+        self.assertIn("Signed in as somebody", out)
+        self.assertTrue(os.path.exists(self.own))
+        self.assertFalse(os.path.exists(self.other))
+
+    def test_old_sign_in_is_replaced_here_and_untouched_there(self):
+        with open(self.other, "w") as f:
+            f.write("hf_old")
+        code, out, err = self.run_it("sign-in")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("no longer valid", out)
+        with open(self.other) as f:
+            self.assertEqual(f.read(), "hf_old")
+        self.assertEqual(os.listdir(os.path.dirname(self.other)), ["token"])
+        self.assertIn("Already signed in", self.run_it("sign-in")[1])
+
+    def test_refused(self):
+        Hub.answer = {"error": "access_denied"}
+        code, out, _ = self.run_it("sign-in")
+        self.assertEqual(code, 1)
+        self.assertIn("was refused", out)
+
+    def test_access_says_what_is_missing(self):
+        self.assertIn("not signed in", self.run_it("access")[1])
+        for sign, word in (("hf_old", "the sign-in has ended"), ("hf_new", "accept them yourself"), ("hf_other", ": accepted")):
+            with open(self.other, "w") as f:
+                f.write(sign)
+            self.assertIn(word, self.run_it("access")[1])
+        self.assertIn("can't be reached", self.run_it("access", "http://127.0.0.1:9")[1])
+
+
 class Program(unittest.TestCase):
     """Download, checksum and unpacking of ComfyUI, with a tiny made-up package."""
 
@@ -341,6 +472,73 @@ class Start(unittest.TestCase):
         self.assertIn("--use-ck-attention", lines[0])
         self.assertNotIn("--use-ck-attention", lines[1])
         self.assertIn("--fast-disk", lines[1])
+
+
+class Processes(unittest.TestCase):
+    def test_a_number_of_somebody_else(self):
+        """After a restart the number in the file belongs to another program, maybe one nobody may look at."""
+        from unittest import mock
+        import psutil
+        for name in ("setup.pid.json", os.path.join("..", "data", "server.json")):
+            C.write(os.path.join(C.LOGS, name), {"pid": os.getpid()})
+        for broken in (None, psutil.AccessDenied(), psutil.NoSuchProcess(1)):
+            with mock.patch.object(psutil.Process, "cmdline", side_effect=broken, return_value=["other"]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertIsNone(C.running("setup"))
+                self.assertEqual(C.main(["setup", "--stop"]), 0)
+                self.assertEqual(C.main(["status"]), 0)
+                C.write(os.path.join(C.DATA, "server.json"), {"pid": os.getpid()})
+                self.assertEqual(C.main(["off"]), 0)
+        self.assertFalse(os.path.exists(os.path.join(C.DATA, "server.json")))
+
+    def test_long_commands_never_run_twice(self):
+        from unittest import mock
+        seen = []
+        with mock.patch.object(C, "b_measure", lambda a: seen.append(C.read(os.path.join(C.LOGS, "measure.pid.json"))["pid"])):
+            self.assertEqual(C.main(["measure"]), 0)
+            self.assertEqual(seen, [os.getpid()])
+            self.assertFalse(os.path.exists(os.path.join(C.LOGS, "measure.pid.json")))
+            out = io.StringIO()
+            with mock.patch.object(C, "running", lambda c: mock.Mock(pid=1)), contextlib.redirect_stdout(out):
+                self.assertEqual(C.main(["measure"]), 0)
+            self.assertIn("already running", out.getvalue())
+            self.assertEqual(len(seen), 1)
+
+    def test_self_test_leaves_comfyui_on_for_others(self):
+        from unittest import mock
+        import self_test
+        for before, queue, ended in ((None, {}, 1), ({"system": {}}, {}, 0), (None, {"queue_running": [1]}, 0)):
+            calls = []
+            on = iter([before] + [{"system": {"comfyui_version": "x"}}] * 9)
+            with mock.patch.multiple(C, alive=lambda: next(on), start=lambda: True, off=lambda: calls.append(1), ask=lambda path, **k: queue if "queue" in path else {}), mock.patch.object(self_test.J, "one_of_each", dict):
+                self_test.comfyui()
+            self.assertEqual(len(calls), ended)
+
+
+@unittest.skipUnless(os.name == "nt", "studio.cmd only runs on Windows")
+class Entry(unittest.TestCase):
+    def test_folder_with_umlaut_and_text_with_quotes(self):
+        home = os.path.join(WORK, "J\u00f6rg & co")
+        shutil.copytree(os.path.join(ROOT, "studio"), os.path.join(home, "studio"), ignore=shutil.ignore_patterns("__pycache__"))
+        for f in ("studio.cmd", "studio.ps1"):
+            shutil.copy(os.path.join(ROOT, f), home)
+        other = os.path.join(WORK, "k\u00fcche")
+        os.makedirs(other)
+        subprocess.run(["cmd", "/c", "mklink", "/J", os.path.join(other, "python_embeded"), os.path.dirname(sys.executable)], check=True, capture_output=True)
+        with open(os.path.join(home, "profile.json"), "w", encoding="utf-8") as f:
+            json.dump({"comfyui": other}, f, ensure_ascii=False)
+        os.makedirs(os.path.join(home, "data"))
+        with open(os.path.join(home, "data", "python.path"), "wb") as f:
+            f.write(os.path.join(other, "python_embeded", "python.exe").encode("cp850"))
+        with open(os.path.join(home, "run.cmd"), "w", encoding="ascii") as f:
+            f.write('@chcp %1 >nul\n@call "%~dp0studio.cmd" status\n@call "%~dp0studio.cmd" pick "no \\"such\\" list.json" a=1\n')
+        env = {k: v for k, v in os.environ.items() if k != "STUDIO_HOME"}
+        try:
+            for page in ("850", "65001"):
+                r = subprocess.run(["cmd", "/c", r".\run.cmd", page], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, stdin=subprocess.DEVNULL, creationflags=0x08000000, cwd=home, timeout=120)
+                self.assertIn("no engine yet", r.stdout, page + r.stderr)
+                self.assertIn('no "such" list.json', r.stdout, page + r.stderr)
+        finally:
+            os.rmdir(os.path.join(other, "python_embeded"))
 
 
 class Measure(unittest.TestCase):
@@ -567,6 +765,9 @@ class Remove(unittest.TestCase):
             subprocess.run(["cmd", "/c", "mklink", "/J", folder_link, outside], check=True, capture_output=True)
         else:
             os.symlink(outside, folder_link)
+        for p in (keep[0], keep[2]):                                  # a read-only original stays read-only, also behind a link
+            os.chmod(p, 0o444)
+        os.link(keep[0], os.path.join(outside, "bait.txt"))
         code, out, err = studio("remove", home=home)
         self.assertEqual(code, 0, err)
         self.assertIn("Nothing was deleted", out)
@@ -578,6 +779,8 @@ class Remove(unittest.TestCase):
             self.assertTrue(os.path.exists(p), p)
         for p in gone + [link, folder_link]:
             self.assertFalse(os.path.lexists(p), p)
+        for p in (keep[0], keep[2], os.path.join(outside, "bait.txt")):
+            self.assertFalse(os.access(p, os.W_OK) and os.name == "nt", p)
         code, out, _ = studio("remove", "--yes", "--with-projects", home=home)
         self.assertFalse(os.path.exists(os.path.join(home, "projects")))
         self.assertTrue(os.path.exists(keep[0]) and os.path.exists(keep[2]))
@@ -585,6 +788,11 @@ class Remove(unittest.TestCase):
 
 class Repository(unittest.TestCase):
     """What must not be in here."""
+
+    def test_files_in_examples_have_quotes(self):
+        for f in ("README.md", "CLAUDE.md", os.path.join(".claude", "skills", "studio", "SKILL.md"), os.path.join("docs", "directing.md")):
+            with open(os.path.join(ROOT, f), encoding="utf-8") as z:
+                self.assertNotRegex(z.read(), r"--text\S* @", f)      # PowerShell reads a bare @name as something else
 
     def texts(self):
         skip = {".git", "comfyui", "data", "projects", "logs", "node_modules", "__pycache__", "media", "font"}

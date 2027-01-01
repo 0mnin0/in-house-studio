@@ -11,4 +11,4 @@ First version.
 - `remove`: shows the list first and only touches this folder
 - Two checks for any computer: the licence of a model, and what a finished file gives away
 - Every finished picture and clip carries a machine-readable AI label
-- Tested on a laptop with an RTX 4080 (12 GB): Z-Image Turbo, FLUX.3 Klein, LTX-2.5 and Wan 2.2, a 10-second film, and a fresh ComfyUI from download to removal. The times of PAN 2 come from the tool this grew out of
+- Tested on a laptop with an RTX 4080 (12 GB): Z-Image Turbo, FLUX.3 Klein, LTX-2.5 and Wan 2.2, a 10-second film, and a fresh ComfyUI from download to removal. PAN 2 was only measured with the private tool this one grew out of

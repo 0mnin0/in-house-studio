@@ -113,11 +113,16 @@ def flaws(job, info):
 
 
 def comfyui():
+    """Starts ComfyUI, unless the user is already working with it, and then leaves it running."""
+    in_use = C.alive()
     C.start()
     try:
         info, s = C.ask("/api/object_info", timeout=120), C.alive()
+        q = C.ask("/api/queue")
+        in_use = in_use or q.get("queue_running") or q.get("queue_pending")
     finally:
-        C.off()
+        if not in_use:
+            C.off()
     bad = []
     for name, (engine, job) in J.one_of_each().items():
         nodes, files = flaws(job, info)

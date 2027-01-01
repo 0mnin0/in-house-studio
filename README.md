@@ -27,8 +27,8 @@ LTX-2.5        clips with sound       41 GB     measured    1.5 min       with c
 Wan 2.2 14B    sharper clips, silent  42 GB     measured    5.7 min       yes
 PAN 2          longer clips, silent   39 GB     measured    2.5 min       yes
 
-Times from our test laptop, yours will differ. Not legal advice. Licences read on 1 Jan
-2027.
+Measured on our laptop with an RTX 4080 and 12 GB, your times will differ. Not legal
+advice. Licences read on 1 Jan 2027.
 ```
 
 Only looking? Open PowerShell in the folder and type `.\studio.cmd check`. It changes nothing and downloads nothing.
@@ -40,10 +40,10 @@ Only looking? Open PowerShell in the folder and type `.\studio.cmd check`. It ch
 | Model | Z-Image Turbo or FLUX.3 Klein | LTX-2.5 | Wan 2.2, 14B | PAN 2 |
 | Download | 12 GB or 11 GB | 41 GB | 42 GB | 39 GB |
 | One on our laptop | 14 s or 15 s | 5 s in 1.5 min | 5 s in about 6 min | 5 s in 2.5 min, 10 s in 4.8 min |
-| Measured on | 3 or 42 pictures | 90 clips | 10 clips | 2 clips |
+| Measured on | 3 or 42 pictures | 90 clips | 10 clips | one clip of each length |
 | Licence | Apache 2.0 or with conditions | with conditions | Apache 2.0 | Apache 2.0 |
 
-Laptop: RTX 4080 Laptop with 12 GB, 32 GB of memory, Windows 11, ComfyUI 0.50.0, 30 December 2026 to 1 January 2027, in the middle of all runs. With only 21 GB of disk space left, a clip took 1.6 to 2 min with LTX-2.5 and about 6 min with Wan 2.2. With other programs open, a picture took up to five times as long. It's the only PC we've measured. On a card with less memory nobody has tested it yet, and the table says so.
+Laptop: RTX 4080 Laptop with 12 GB, 32 GB of memory, Windows 11, ComfyUI 0.50.0, 30 December 2026 to 1 January 2027, in the middle of all runs. Most of these runs, and both with PAN 2, were made with the private tool this one grew out of, with the same settings. With only 21 GB of disk space left, a clip took 1.6 to 2 min with LTX-2.5 and about 6 min with Wan 2.2. With other programs open, a picture took up to five times as long. It's the only PC we've measured. On a card with less memory nobody has tested it yet, and the table says so.
 
 **"With conditions"** means: LTX-2.5 and FLUX.3 Klein can be used for paid work below a yearly revenue limit (10 and 5 million US dollars, affiliates counted in), published results have to be marked as AI-made (LTX-2.5 always, FLUX.3 Klein wherever the law asks for it), and you accept the terms yourself on the model page. The setup shows all conditions, the link and the date we read them. Z-Image Turbo, Wan 2.2 and PAN 2 are Apache 2.0, without a revenue limit.
 

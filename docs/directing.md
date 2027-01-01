@@ -51,7 +51,7 @@ Look at the sheet and at least three single frames in full size, then at the num
 
 ## For social networks
 
-- 1080 x 1920, 24 frames per second, H.264, sound around -14 LUFS. The studio does that by itself.
+- 1080 x 1920, 24 frames per second, H.264, sound up to -14 LUFS. The studio does that by itself. It raises sound by 12 dB at most, so a very quiet clip stays quieter.
 - Something should happen in the first second, or a sentence should be there.
 - Text only between 14 % and 78 % of the height, otherwise it is under the buttons of the app.
 - Switch on the AI label of the network when you upload. The label inside the file stays in.

@@ -4,8 +4,8 @@ setlocal
 set "PYTHONUTF8=1"
 for %%c in (check setup remove help) do if /i "%~1"=="%%c" goto start
 if "%~1"=="" goto start
-if not exist "%~dp0data\python.path" goto start
-set /p STUDIO_PYTHON=<"%~dp0data\python.path"
+set "STUDIO_PYTHON=%~dp0comfyui\python_embeded\python.exe"
+if exist "%~dp0data\python.path" set /p STUDIO_PYTHON=<"%~dp0data\python.path"
 if not exist "%STUDIO_PYTHON%" goto start
 "%STUDIO_PYTHON%" -s -B "%~dp0studio\cli.py" %*
 exit /b %errorlevel%
