@@ -314,7 +314,7 @@ class Program(unittest.TestCase):
                     self.assertIn("bytes=", str(Server.asked[-1][1]))
                 else:
                     self.assertEqual(code, 1, out + err)
-                    self.assertIn("checksum is wrong", out)
+                    self.assertIn("checksum is wrong", out, err)
                     self.assertFalse(there or os.path.exists(os.path.join(home, "data", "download", "comfyui.part")))
         finally:
             server.shutdown()

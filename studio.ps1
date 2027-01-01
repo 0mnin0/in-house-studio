@@ -229,6 +229,11 @@ function Save-Profile($changes) {
     foreach ($k in $changes.Keys) { $p | Add-Member -NotePropertyName $k -NotePropertyValue $changes[$k] -Force }
     [IO.File]::WriteAllText((Join-Path $Root 'profile.json'), ($p | ConvertTo-Json -Depth 8))
 }
+function Get-Sha256($file) {
+    # Not Get-FileHash: PowerShell 5.1 doesn't find it when it was started from PowerShell 7.
+    $s = [IO.File]::OpenRead($file); $h = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($h.ComputeHash($s)) -replace '-' } finally { $s.Dispose(); $h.Dispose() }
+}
 function Get-Program {
     # Single connection, continues where it stopped, compared with its checksum before it is used.
     $p = $Models.program; $part = Join-Path $Data 'download/comfyui.part'
@@ -244,7 +249,7 @@ function Get-Program {
         if ($LASTEXITCODE -and (& $size) -lt $p.bytes) { Start-Sleep -Seconds $(if ($env:STUDIO_TEST_PC) { 0 } else { 5 * $try }) }
     }
     Write-Host 'Comparing the checksum ...'
-    if ((Get-Item -LiteralPath $part).Length -ne $p.bytes -or (Get-FileHash -Algorithm SHA256 -LiteralPath $part).Hash -ne $p.sha256) {
+    if ((Get-Item -LiteralPath $part).Length -ne $p.bytes -or (Get-Sha256 $part) -ne $p.sha256) {
         [IO.File]::Delete($part); Stop-With 'ComfyUI: the checksum is wrong. The file was deleted and not used. Start the same command again.'
     }
     Write-Host 'Unpacking, this takes a few minutes ...'
