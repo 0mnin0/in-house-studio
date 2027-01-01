@@ -364,6 +364,106 @@ class Jobs(unittest.TestCase):
         self.assertIn("scenes", self_test.scene_lists())
 
 
+class Commands(unittest.TestCase):
+    """The commands from picture to night, with a made-up ComfyUI that answers every job at once."""
+
+    def setUp(self):
+        from unittest import mock
+        import self_test
+        from PIL import Image
+        self.jobs, self.fail = [], set()
+        shutil.rmtree(C.PROJECTS, ignore_errors=True)
+
+        def calculate(job, timeout=0):
+            kinds = {n["class_type"] for n in job.values()}
+            self.jobs.append(kinds)
+            if len(self.jobs) in self.fail:
+                raise C.StudioError("KSampler: torch.OutOfMemoryError: Allocation on device")
+            os.makedirs(os.path.join(C.DATA, "output"), exist_ok=True)
+            z = os.path.join(C.DATA, "output", f"r{len(self.jobs)}" + (".png" if "SaveImage" in kinds else ".mov"))
+            if z.endswith(".png"):
+                Image.new("RGB", (90, 160), (40, 90, 160)).save(z)
+            else:
+                self_test.master(z, 0.5, (144, 256), with_sound=False)
+            return [z], dict(seconds=1.0, vram_max_gb=1.0, ram_min_free_gb=1.0, disk_min_free_gb=99.0, parts={})
+        for name, new in dict(calculate=calculate, ready=lambda e: e != "pan2", wait_for_card=lambda *a, **k: None, free_gb=lambda path=None: 100.0, card_load=lambda: None,
+                              on_battery=lambda: False, off=lambda: False, nvidia=lambda fields: None, alive=lambda: None).items():
+            m = mock.patch.object(C, name, new)
+            m.start()
+            self.addCleanup(m.stop)
+        m = mock.patch.object(C.time, "sleep", lambda s: None)
+        m.start()
+        self.addCleanup(m.stop)
+
+    def run_studio(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = C.main(list(args))
+        return code, out.getvalue()
+
+    def files(self, project, kind):
+        d = os.path.join(C.PROJECTS, project, kind)
+        return sorted(os.listdir(d)) if os.path.isdir(d) else []
+
+    def test_picture_sample_shoot(self):
+        code, out = self.run_studio("picture", "--project", "p", "--name", "cup", "--text", "a cup", "--count", "3")
+        self.assertEqual(code, 0, out)
+        pictures = self.files("p", "pictures")
+        self.assertEqual(len(pictures), 3)
+        first = os.path.join(C.PROJECTS, "p", "pictures", pictures[0])
+        with open(first, "rb") as f:
+            self.assertIn(b"trainedAlgorithmicMedia", f.read())
+        self.fail = {len(self.jobs) + 1}                              # not enough memory: once more, one size smaller
+        for command in ("sample", "shoot"):
+            code, out = self.run_studio(command, "--project", "p", "--name", "cup", "--image", first, "--text", "steam", "--seed", "5")
+            self.assertEqual(code, 0, out)
+        self.assertEqual((self.files("p", "samples"), self.files("p", "masters"), self.files("p", "finished")), (["cup_ltx_5.mov"], ["cup_ltx_5.mov"], ["cup_ltx_5_cinema.mp4"]))
+        self.assertEqual(self.run_studio("shoot", "--project", "p", "--name", "cup", "--image", first, "--text", "steam", "--seed", "5")[0], 0)
+        self.assertIn("cup_ltx_5_v2.mov", self.files("p", "masters"), "an older result is never overwritten")
+        code, out = self.run_studio("compare", "--project", "p", "--name", "cup", "--image", first, "--text", "steam")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Side by side", out)
+
+    def test_night_goes_on(self):
+        plan = os.path.join(WORK, "list.json")
+        with open(plan, "w") as f:
+            json.dump({"project": "n", "scenes": [dict(name="a", image_text="x", images=2, text="t", variants=1), dict(name="b", image_text="y", images=1, text="t", variants=1, engines=["ltx", "wan"])]}, f)
+        code, out = self.run_studio("night", plan, "--only", "pictures")
+        self.assertEqual((code, len(self.files("n", "pictures")), len(self.files("n", "finished"))), (0, 3, 0), out)
+        self.assertEqual(self.run_studio("pick", plan, "a=1")[0], 0)
+        self.assertEqual(self.run_studio("pick", plan, "a=7")[0], 1)
+        self.fail = {len(self.jobs) + 1, len(self.jobs) + 2, len(self.jobs) + 3, len(self.jobs) + 4}    # the first clip fails completely, the night goes on
+        code, out = self.run_studio("night", plan)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.files("n", "finished")), 2, out)
+        code, out = self.run_studio("night", plan)                    # the same command only makes what is missing
+        self.assertEqual(self.files("n", "finished"), ["a_1_ltx_1000_cinema.mp4", "b_0_ltx_1000_cinema.mp4", "b_0_wan_1000_cinema.mp4"], out)
+        done = len(self.jobs)
+        self.run_studio("night", plan)
+        self.assertEqual(len(self.jobs), done)
+        self.assertTrue(os.path.exists(os.path.join(C.PROJECTS, "n", "overview.html")))
+
+    def test_night_in_the_background_can_be_stopped(self):
+        from unittest import mock
+        import psutil
+        with mock.patch.object(C, "__file__", os.path.join(WORK, "sleeper.py")):
+            with open(C.__file__, "w") as f:
+                f.write("import time\ntime.sleep(60)\n")
+            self.assertEqual(self.run_studio("night", "list.json", "--background")[0], 0)
+            p = C.running("night")
+            self.assertTrue(p)
+            self.assertIn("already running", self.run_studio("night", "list.json", "--background")[1])
+            self.assertEqual(self.run_studio("night", "--stop")[0], 0)
+            self.assertIsNone(C.running("night"))
+            self.assertFalse(p.is_running() and p.status() != psutil.STATUS_ZOMBIE)
+
+    def test_kind_errors(self):
+        for args, word in ((("night",), "Which list"), (("film", "nothing.json"), "not found"), (("shoot", "--engine", "pan2", "--text", "x"), "not installed"), (("compare", "--engines", "ltx", "--text", "x"), "two engines")):
+            code, out = self.run_studio(*args)
+            self.assertEqual(code, 1, args)
+            self.assertIn(word, out)
+
+
 class Film(unittest.TestCase):
     def test_film_and_labels(self):
         import look as L
