@@ -314,10 +314,10 @@ function Invoke-Setup($opt, $words) {
     }
     if ($save.Count) { Save-Profile $save; $script:Profile_ = Read-Json (Join-Path $Root 'profile.json') }
     if ($program) { Get-Program }
-    if ($opt.'only-program') { exit 0 }
     $py = Find-Python
+    if ($py -and $OnWindows) { [IO.File]::WriteAllText((Join-Path $Data 'python.path'), $py, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)) }
+    if ($opt.'only-program') { exit 0 }
     if (-not $py) { Stop-With 'The Python of ComfyUI is missing. Run studio remove, then setup again.' }
-    if ($OnWindows) { [IO.File]::WriteAllText((Join-Path $Data 'python.path'), $py, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)) }
     if (-not $want.Count) { exit 0 }
     $pass = @('setup', '--engines', ($want -join ','))
     foreach ($m in @($opt.'models-from')) { if ($m) { $pass += '--models-from', ([IO.Path]::GetFullPath($m)) } }
@@ -360,7 +360,7 @@ function Invoke-Remove($opt) {
     Write-Host ''; Write-Host "In $Root"
     foreach ($k in $here) { Write-Host ('  {0,-14}{1,9} GB   {2}' -f $k, (Get-SizeGb (Join-Path $Root $k)).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture), $list[$k]) }
     Write-Host ''
-    if ($here -contains 'data') { Write-Output-Wrapped 'Model files that were linked from another folder stay there untouched.' }
+    if ($here -contains 'data') { Write-Output-Wrapped 'Model files that were linked from another folder stay there untouched. Removing their links frees no space.' }
     if (-not $opt.'with-projects' -and (Test-Path (Join-Path $Root 'projects'))) { Write-Output-Wrapped 'Your pictures and clips in "projects" stay. Add --with-projects to delete them too.' }
     if (-not $opt.yes) { Write-Output-Wrapped 'Nothing was deleted. The same command with --yes deletes this list for good.'; exit 0 }
     $py = Find-Python

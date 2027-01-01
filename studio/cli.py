@@ -37,6 +37,7 @@ RESERVE_GB = float(os.environ.get("STUDIO_RESERVE_GB", "10"))         # a downlo
 LOW_DISK_GB = float(os.environ.get("STUDIO_LOW_DISK_GB", "40"))       # below this ComfyUI starts in its low-disk mode
 CLIP_GB = float(os.environ.get("STUDIO_CLIP_GB", "15"))               # below this no new clip begins: Windows moves memory to the disk meanwhile
 MIN_FREE_GB = float(os.environ.get("STUDIO_MIN_FREE_GB", "8"))        # below this a running job is stopped
+KITCHEN = "--use-ck-attention"                                           # a third faster with Wan 2.2 on our laptop, no difference to see
 LOW_DISK_SWITCHES = ["--cache-none", "--disable-pinned-memory"]
 HF = (os.environ.get("HF_ENDPOINT") or "https://huggingface.co").rstrip("/")
 
@@ -475,7 +476,7 @@ def profile():
         g = nvidia(["memory.total"])
         small = bool(g) and g["memory.total"].isdigit() and int(g["memory.total"]) < 11500
         p["ltx"] = {"size": "S", "decoder": "light"} if small else {"size": "M", "decoder": "fine"}
-    return {"switches": [], **p}
+    return {"switches": [KITCHEN], **p}
 
 
 def full_power(p):
@@ -533,8 +534,11 @@ def start(switches=None, timeout=240):
             return True
         time.sleep(1)
     with open(path, encoding="utf-8", errors="replace") as f:
-        say("".join(f.readlines()[-40:]))
+        last = "".join(f.readlines()[-40:])
     off()
+    if KITCHEN in switches and "Kitchen attention is unavailable" in last:
+        return start([x for x in switches if x != KITCHEN], timeout)
+    say(last)
     raise StudioError("ComfyUI did not start. Its last lines are above.")
 
 
@@ -874,11 +878,10 @@ def b_look(a):
 MEASURE_TEXT = ("Use the provided start image as the first frame. Steam rises slowly from the cup. The camera glides slowly and smoothly forward. "
                 "Sound: quiet room, no music, no voices.")
 SWITCHES = {
-    "standard": [],
-    "disk": ["--fast-disk"],
-    "kitchen": ["--use-ck-attention"],
-    "disk+kitchen": ["--fast-disk", "--use-ck-attention"],
-    "everything": ["--fast", "fp16_accumulation", "cublas_ops", "autotune", "diffusion_graphs"],
+    "standard": [KITCHEN],
+    "disk": [KITCHEN, "--fast-disk"],
+    "plain": [],
+    "everything": [KITCHEN, "--fast-disk", "--fast", "fp16_accumulation", "cublas_ops", "autotune", "diffusion_graphs"],
 }
 
 
@@ -903,6 +906,12 @@ def likeness(a, b):
     return 99.0 if f < 1e-9 else round(float(-10 * np.log10(f)), 1)
 
 
+def fastest(seconds):
+    """The fastest setting, but only if it is clearly faster: the same clip took 60 to 72 seconds from run to run on our laptop."""
+    best = min(seconds, key=seconds.get)
+    return "standard" if "standard" in seconds and seconds[best] > 0.85 * seconds["standard"] else best
+
+
 def b_measure(a):
     """Tries settings and sizes with LTX-2.5 on this PC and remembers the best. Keeps to the time it gets."""
     choose("ltx", "clips")
@@ -917,7 +926,7 @@ def b_measure(a):
     res = {"time": now(), "free_gb": round(free_gb(), 1), "switches": {}, "sizes": {}}
     path = os.path.join(LOGS, f"measure_{datetime.now():%Y%m%d_%H%M}.json")
     first, warm_ones = None, []
-    for name in a.switches or list(SWITCHES):
+    for name in a.switches or [x for x in SWITCHES if x != "plain"]:     # this test runs LTX-2.5 and would not see what Wan 2.2 loses without the switch
         if first and took() + last > 0.55 * a.at_most * 60:
             res["switches"][name] = {"left_out": "no time"}
             continue
@@ -944,9 +953,7 @@ def b_measure(a):
     good = {n: w for n, w in res["switches"].items() if "warm_s" in w and w["like_the_first_db"] >= 22}
     if not good:
         raise StudioError("No setting worked, see " + path)
-    best = min(good, key=lambda n: good[n]["warm_s"])
-    if "standard" in good and good[best]["warm_s"] > 0.95 * good["standard"]["warm_s"]:
-        best = "standard"                                             # less than 5 percent is not worth a special way
+    best = fastest({n: w["warm_s"] for n, w in good.items()})
     say(f"\nBest setting: {best}")
     off()
     last = 0

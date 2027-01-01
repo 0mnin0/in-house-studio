@@ -43,7 +43,7 @@ Only looking? Open PowerShell in the folder and type `.\studio.cmd check`. It ch
 | Measured on | 3 or 42 pictures | 90 clips | 10 clips | 2 clips |
 | Licence | Apache 2.0 or with conditions | with conditions | Apache 2.0 | Apache 2.0 |
 
-Laptop: RTX 4080 Laptop with 12 GB, 32 GB of memory, Windows 11, ComfyUI 0.50.0, 30 and 31 December 2026, in the middle of all runs. With other programs open it took up to five times as long for a picture. It's the only PC we've measured. On a card with less memory nobody has tested it yet, and the table says so.
+Laptop: RTX 4080 Laptop with 12 GB, 32 GB of memory, Windows 11, ComfyUI 0.50.0, 30 December 2026 to 1 January 2027, in the middle of all runs. With only 21 GB of disk space left, a clip took 1.6 to 2 min with LTX-2.5 and about 6 min with Wan 2.2. With other programs open, a picture took up to five times as long. It's the only PC we've measured. On a card with less memory nobody has tested it yet, and the table says so.
 
 **"With conditions"** means: LTX-2.5 and FLUX.3 Klein can be used for paid work below a yearly revenue limit (10 and 5 million US dollars, affiliates counted in), published results have to be marked as AI-made (LTX-2.5 always, FLUX.3 Klein wherever the law asks for it), and you accept the terms yourself on the model page. The setup shows all conditions, the link and the date we read them. Z-Image Turbo, Wan 2.2 and PAN 2 are Apache 2.0, without a revenue limit.
 
@@ -62,7 +62,7 @@ Claude looks at still frames of every clip, sorts out the broken ones and tells 
 
 - **A good first picture matters more than the video model.** Three variants, pick one, then move it.
 - **Describe only what changes.** The look is already in the picture.
-- **One start setting can halve the time.** With plenty of disk space, `--fast-disk` took a 3-second test from 66 to 32 seconds on our laptop. In the low-disk mode it made no difference, about 60 seconds either way. `studio measure` tries the settings on your PC and keeps the fastest one that gives nearly the same picture.
+- **Start settings matter.** `--use-ck-attention` took a Wan 2.2 clip from 8.8 to 6.1 minutes, one clip each, so the studio uses it by default. `--fast-disk` took a 3-second LTX-2.5 test from 66 to 32 seconds with plenty of disk space, and made no clear difference with little. `studio measure` tries the settings on your PC and keeps one that is clearly faster and gives nearly the same picture.
 - **Memory is the tight spot, not the graphics card.** While a clip was being made, our 32 GB were almost full at times and Windows used 10 GB of disk space and more for a while. Keep 40 GB free. Below that the studio starts ComfyUI in a low-disk mode and says so.
 - **Plan for rejects.** For one 20-second film we made 42 clips and used nine.
 

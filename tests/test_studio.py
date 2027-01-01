@@ -321,6 +321,36 @@ class Program(unittest.TestCase):
             server.server_close()
 
 
+class Start(unittest.TestCase):
+    def test_goes_on_without_a_switch_this_pc_does_not_know(self):
+        import cli as C
+        from unittest import mock
+        home = os.path.join(WORK, "start")
+        os.makedirs(home)
+        with open(os.path.join(home, "main.py"), "w") as f:
+            f.write("")
+        lines = []
+
+        def started(line, folder, log):
+            lines.append(line)
+            log.write(b"" if len(lines) > 1 else b"Comfy Kitchen attention is unavailable. Install another build\n")
+            return mock.Mock(pid=1, poll=lambda: None if len(lines) > 1 else 1)
+        with mock.patch.multiple(C, comfyui=lambda: home, detached=started, off=lambda: True, free_gb=lambda: 100.0, LOGS=os.path.join(home, "logs"),
+                                 DATA=os.path.join(home, "data"), alive=lambda: len(lines) > 1, say=lambda *a: None):
+            self.assertTrue(C.start(["--use-ck-attention", "--fast-disk"]))
+        self.assertIn("--use-ck-attention", lines[0])
+        self.assertNotIn("--use-ck-attention", lines[1])
+        self.assertIn("--fast-disk", lines[1])
+
+
+class Measure(unittest.TestCase):
+    def test_only_a_clear_gain_changes_the_setting(self):
+        import cli as C
+        self.assertEqual(C.fastest({"standard": 66.0, "disk": 32.0, "everything": 62.0}), "disk")
+        self.assertEqual(C.fastest({"standard": 72.3, "disk": 65.2}), "standard")
+        self.assertEqual(C.fastest({"disk": 65.2, "everything": 60.0}), "everything")
+
+
 class Jobs(unittest.TestCase):
     def test_every_job_and_every_file(self):
         names = {k: {f["name"] for f in (MODELS["files"][x] for x in e["files"])} | {MODELS["files"][x].get("copy_with_fixed_names") for x in e["files"]} for k, e in MODELS["engines"].items()}
