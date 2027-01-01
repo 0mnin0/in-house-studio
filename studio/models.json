@@ -1,0 +1,578 @@
+{
+ "licences_read_on": "2027-01-01",
+ "program": {
+  "name": "ComfyUI portable for NVIDIA",
+  "version": "0.50.0",
+  "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_nvidia.7z",
+  "bytes": 1970315900,
+  "sha256": "ee186ed7678eba4ce4afde6c1d4c0ff8eff708043fa7bf926c2bdb28e7b59f1d",
+  "top_folder": "ComfyUI_windows_portable",
+  "unpacked_bytes_about": 4540000000,
+  "licence": "GPL-3.0",
+  "licence_source": "https://github.com/Comfy-Org/ComfyUI/blob/v0.50.0/LICENSE"
+ },
+ "licences": {
+  "apache-2.0": {
+   "name": "Apache License 2.0",
+   "verdict": "yes",
+   "conditions": [],
+   "excluded_countries": [],
+   "unclear_countries": []
+  },
+  "ltx": {
+   "name": "LTX-2.x Community License",
+   "version": "as amended on 11 November 2026",
+   "verdict": "with conditions",
+   "revenue_limit_usd": 10000000,
+   "paid_licence": "licensing@ltx.io",
+   "accept_on": "https://huggingface.co/Lightricks/LTX-2.5",
+   "source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "short_link": "https://github.com/Lightricks/LTX-2/blob/b01610b/LICENSE-2_x",
+   "excluded_countries": [],
+   "unclear_countries": [
+    "BY",
+    "CU",
+    "IR",
+    "KP",
+    "RU",
+    "SY"
+   ],
+   "unclear_why": "leaves out countries under comprehensive sanctions without naming them (section 7)",
+   "conditions": [
+    {
+     "text": "yearly revenue below 10 million US dollars, the whole group counted together",
+     "where": "sections 1.6 and 2.1",
+     "applies": [
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "say clearly that a result is machine-made when you publish it",
+     "where": "Attachment A, 5",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "AI labels and watermarks stay in the file",
+     "where": "section 6 and Attachment A, 19",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "not for training other AI models, not in a product that competes with the maker",
+     "where": "Attachment A, 18 and 20",
+     "applies": [
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "no real people without their consent, nothing sexual, nothing meant to deceive",
+     "where": "Attachment A, 3 and 7, and the use policy",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "you accept the terms on the model page, the maker gets your contact details",
+     "where": "model page",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    }
+   ]
+  },
+  "flux": {
+   "name": "FLUX Kommunity License",
+   "version": "1.0",
+   "verdict": "with conditions",
+   "revenue_limit_usd": 5000000,
+   "paid_licence": "https://bfl.ai/licensing",
+   "accept_on": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy",
+   "source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/LICENSE.md",
+   "short_link": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1/LICENSE.md",
+   "excluded_countries": [],
+   "unclear_countries": [
+    "BY",
+    "CU",
+    "IR",
+    "KP",
+    "RU",
+    "SY"
+   ],
+   "unclear_why": "leaves out countries under comprehensive sanctions without naming them (section 4.g)",
+   "conditions": [
+    {
+     "text": "no payment of any kind may come from it, directly or indirectly",
+     "where": "section 1.c",
+     "applies": [
+      "private"
+     ]
+    },
+    {
+     "text": "yearly revenue below 5 million US dollars, affiliates included",
+     "where": "sections 1.e and 2.a",
+     "applies": [
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "look at every result for unlawful or copied content before you pass it on",
+     "where": "section 2.e",
+     "applies": [
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "say that a result is AI-made wherever the law asks for it",
+     "where": "section 2.e",
+     "applies": [
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "not for improving another AI model that does something similar",
+     "where": "section 4.b",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "no violation of other people's rights, no surveillance, military or biometric use",
+     "where": "section 4.a",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    },
+    {
+     "text": "you accept the terms on the model page, the maker gets your contact details",
+     "where": "model page",
+     "applies": [
+      "private",
+      "own_business",
+      "client_work"
+     ]
+    }
+   ]
+  }
+ },
+ "engines": {
+  "zimage": {
+   "name": "Z-Image Turbo",
+   "kind": "pictures",
+   "gives": "pictures",
+   "files": [
+    "zimage",
+    "zimage_text",
+    "zimage_vae"
+   ],
+   "licence": "apache-2.0",
+   "measured": {
+    "seconds": 14,
+    "runs": 3
+   }
+  },
+  "flux": {
+   "name": "FLUX.3 Klein",
+   "kind": "pictures",
+   "gives": "pictures",
+   "files": [
+    "flux",
+    "flux_text",
+    "flux_vae"
+   ],
+   "licence": "flux",
+   "measured": {
+    "seconds": 15,
+    "runs": 42
+   }
+  },
+  "ltx": {
+   "name": "LTX-2.5",
+   "kind": "clips",
+   "gives": "clips with sound",
+   "files": [
+    "ltx",
+    "ltx_text",
+    "ltx_vae",
+    "ltx_vae_light",
+    "ltx_audio",
+    "ltx_upscaler"
+   ],
+   "licence": "ltx",
+   "measured": {
+    "seconds": 87,
+    "runs": 90
+   }
+  },
+  "wan": {
+   "name": "Wan 2.2 14B",
+   "kind": "clips",
+   "gives": "sharper clips, silent",
+   "files": [
+    "wan_high",
+    "wan_low",
+    "wan_high_speed",
+    "wan_low_speed",
+    "wan_text",
+    "wan_vae",
+    "relayvsr",
+    "relayvsr_vae",
+    "film"
+   ],
+   "licence": "apache-2.0",
+   "measured": {
+    "seconds": 343,
+    "runs": 10
+   }
+  },
+  "pan2": {
+   "name": "PAN 2",
+   "kind": "clips",
+   "gives": "longer clips, silent",
+   "files": [
+    "pan2",
+    "pan2_text",
+    "pan2_vae"
+   ],
+   "licence": "apache-2.0",
+   "measured": {
+    "seconds": 148,
+    "runs": 1
+   }
+  }
+ },
+ "files": {
+  "ltx": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+   "folder": "diffusion_models",
+   "name": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+   "bytes": 21504034224,
+   "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "ltx_text": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+   "folder": "text_encoders",
+   "name": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+   "bytes": 15372969374,
+   "sha256": "6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "ltx_vae": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "vae/ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "name": "ltx-2.5-video-vae-bf16.safetensors",
+   "bytes": 1472223346,
+   "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "ltx_vae_light": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+   "folder": "vae",
+   "name": "ltx-2.5-video-vae-conv-bf16.safetensors",
+   "bytes": 1452269922,
+   "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "ltx_audio": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "name": "ltx-2.5-audio-vae-bf16.safetensors",
+   "bytes": 364866540,
+   "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "ltx_upscaler": {
+   "repo": "Lightricks/LTX-2.5",
+   "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+   "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "name": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "bytes": 995778752,
+   "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
+   "licence": "ltx",
+   "origin": "Lightricks/LTX-2.5",
+   "licence_source": "https://github.com/Lightricks/LTX-2/blob/b01610b54a9bdb30dba93335257f8226cfacc791/LICENSE-2_x",
+   "gated": true
+  },
+  "flux": {
+   "repo": "black-forest-labs/flux-3-image-klein-comfy",
+   "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+   "path": "diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+   "folder": "diffusion_models",
+   "name": "flux3-image-klein-int8-convrot.safetensors",
+   "bytes": 5827874779,
+   "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2",
+   "licence": "flux",
+   "origin": "black-forest-labs/flux-3-image-klein-comfy",
+   "licence_source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/LICENSE.md",
+   "gated": true
+  },
+  "flux_text": {
+   "repo": "black-forest-labs/flux-3-image-klein-comfy",
+   "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+   "path": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+   "folder": "text_encoders",
+   "name": "qwen3vl_4b_int8_convrot.safetensors",
+   "bytes": 4858559240,
+   "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c",
+   "licence": "flux",
+   "origin": "black-forest-labs/flux-3-image-klein-comfy",
+   "licence_source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/LICENSE.md",
+   "gated": true
+  },
+  "flux_vae": {
+   "repo": "black-forest-labs/flux-3-image-klein-comfy",
+   "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+   "path": "vae/flux2-vae.safetensors",
+   "folder": "vae",
+   "name": "flux2-vae.safetensors",
+   "bytes": 336211292,
+   "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+   "licence": "flux",
+   "origin": "black-forest-labs/flux-3-image-klein-comfy",
+   "licence_source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/LICENSE.md",
+   "gated": true
+  },
+  "wan_high": {
+   "repo": "Comfy-Org/Wan-2.2",
+   "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+   "path": "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+   "folder": "diffusion_models",
+   "name": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+   "bytes": 14294742832,
+   "sha256": "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42",
+   "licence": "apache-2.0",
+   "origin": "Wan-AI/Wan2.2-I2V-A14B",
+   "licence_source": "https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B/blob/206a9ee1b7bfaaf8f7e4d81335650533490646a3/README.md",
+   "gated": false
+  },
+  "wan_low": {
+   "repo": "Comfy-Org/Wan-2.2",
+   "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+   "path": "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+   "folder": "diffusion_models",
+   "name": "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+   "bytes": 14294742832,
+   "sha256": "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e",
+   "licence": "apache-2.0",
+   "origin": "Wan-AI/Wan2.2-I2V-A14B",
+   "licence_source": "https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B/blob/206a9ee1b7bfaaf8f7e4d81335650533490646a3/README.md",
+   "gated": false
+  },
+  "wan_high_speed": {
+   "repo": "lightx2v/Wan2.2-Distill-Loras",
+   "revision": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+   "path": "wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+   "folder": "loras",
+   "name": "wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+   "bytes": 634645944,
+   "sha256": "887c3bdeb74e83859c920438e16ca31f39ab18ce189abc5f0e36f8348c5bbb19",
+   "licence": "apache-2.0",
+   "origin": "lightx2v/Wan2.2-Distill-Loras",
+   "licence_source": "https://huggingface.co/lightx2v/Wan2.2-Distill-Loras/blob/57adea585d1d21085e2dfc91ce3c7b646cdd9345/README.md",
+   "gated": false,
+   "copy_with_fixed_names": "wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022_comfyui.safetensors"
+  },
+  "wan_low_speed": {
+   "repo": "lightx2v/Wan2.2-Distill-Loras",
+   "revision": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+   "path": "wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+   "folder": "loras",
+   "name": "wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+   "bytes": 739472104,
+   "sha256": "8833bd4fd7c8eabebf0bc8ee5cfaf47f4f310ce116928a02c1adf8941dd4b0f1",
+   "licence": "apache-2.0",
+   "origin": "lightx2v/Wan2.2-Distill-Loras",
+   "licence_source": "https://huggingface.co/lightx2v/Wan2.2-Distill-Loras/blob/57adea585d1d21085e2dfc91ce3c7b646cdd9345/README.md",
+   "gated": false
+  },
+  "wan_text": {
+   "repo": "Comfy-Org/Wan-2.1",
+   "revision": "ddc3310a3aea914622253a6ef0f14b114ef62f3d",
+   "path": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+   "folder": "text_encoders",
+   "name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+   "bytes": 6735906897,
+   "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68",
+   "licence": "apache-2.0",
+   "origin": "google/umt5-xxl",
+   "licence_source": "https://huggingface.co/google/umt5-xxl/blob/66cb9e7e85526fe440a945569e42c72fb6cbc0ad/README.md",
+   "gated": false
+  },
+  "wan_vae": {
+   "repo": "Comfy-Org/Wan-2.2",
+   "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+   "path": "split_files/vae/wan_2.1_vae.safetensors",
+   "folder": "vae",
+   "name": "wan_2.1_vae.safetensors",
+   "bytes": 253815318,
+   "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+   "licence": "apache-2.0",
+   "origin": "Wan-AI/Wan2.2-I2V-A14B",
+   "licence_source": "https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B/blob/206a9ee1b7bfaaf8f7e4d81335650533490646a3/README.md",
+   "gated": false
+  },
+  "relayvsr": {
+   "repo": "Comfy-Org/RelayVSR",
+   "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
+   "path": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "name": "relayvsr_x2_lightx2v_int8_convrot.safetensors",
+   "bytes": 5163295248,
+   "sha256": "240e75e0c17cf2845d559b25254a230ff7458f81449d7a8c5e7e3fb8275c7b3c",
+   "licence": "apache-2.0",
+   "origin": "lightx2v/RelayVSR_X2",
+   "licence_source": "https://huggingface.co/lightx2v/RelayVSR_X2/blob/bdaba6f33b6ec0b7f8a7d0c32c871e2539d1193b/README.md",
+   "gated": false
+  },
+  "relayvsr_vae": {
+   "repo": "Comfy-Org/RelayVSR",
+   "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
+   "path": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
+   "folder": "vae",
+   "name": "relayvsr_flash_vae_x2_fp32.safetensors",
+   "bytes": 127759464,
+   "sha256": "b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c",
+   "licence": "apache-2.0",
+   "origin": "lightx2v/RelayVSR_X2",
+   "licence_source": "https://huggingface.co/lightx2v/RelayVSR_X2/blob/bdaba6f33b6ec0b7f8a7d0c32c871e2539d1193b/README.md",
+   "gated": false
+  },
+  "film": {
+   "repo": "Comfy-Org/Frame-Interpolation",
+   "revision": "aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc",
+   "path": "frame_interpolation/film_net_fp16.safetensors",
+   "folder": "frame_interpolation",
+   "name": "film_net_fp16.safetensors",
+   "bytes": 68882302,
+   "sha256": "f226e51375dc839d4b40e5c3d63da560dd1ea1c962364ec78f5adf2d05db05c0",
+   "licence": "apache-2.0",
+   "origin": "google-research/frame-interpolation",
+   "licence_source": "https://github.com/google-research/frame-interpolation/blob/69f8708f08e62c2edf46a27616a4bfcf083e2076/LICENSE",
+   "gated": false
+  },
+  "zimage": {
+   "repo": "Comfy-Org/Z-Image-Turbo",
+   "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+   "path": "split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "name": "z_image_turbo_int8_convrot.safetensors",
+   "bytes": 6201001296,
+   "sha256": "be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635",
+   "licence": "apache-2.0",
+   "origin": "Tongyi-MAI/Z-Image-Turbo",
+   "licence_source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/README.md",
+   "gated": false
+  },
+  "zimage_text": {
+   "repo": "Comfy-Org/Z-Image-Turbo",
+   "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+   "path": "split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors",
+   "folder": "text_encoders",
+   "name": "qwen_3_4b_fp8_mixed.safetensors",
+   "bytes": 5631994051,
+   "sha256": "72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15",
+   "licence": "apache-2.0",
+   "origin": "Qwen/Qwen3-4B",
+   "licence_source": "https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/LICENSE",
+   "gated": false
+  },
+  "zimage_vae": {
+   "repo": "Comfy-Org/Z-Image-Turbo",
+   "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+   "path": "split_files/vae/ae.safetensors",
+   "folder": "vae",
+   "name": "ae.safetensors",
+   "bytes": 335304388,
+   "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+   "licence": "apache-2.0",
+   "origin": "black-forest-labs/FLUX.1-schnell",
+   "licence_source": "https://huggingface.co/black-forest-labs/FLUX.1-schnell/blob/169573f54945f633efbe126a40a5676b4228363c/README.md",
+   "gated": false
+  },
+  "pan2": {
+   "repo": "Comfy-Org/PAN2",
+   "revision": "318dce05ad26deaf6c5f44cb1c4cd63c93f30597",
+   "path": "diffusion_models/fastpan2_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "name": "fastpan2_int8_convrot.safetensors",
+   "bytes": 27466522060,
+   "sha256": "885b5f00a06b9489a0a6a9de75b0809772e1103a311bbccb6452b27dc64437f2",
+   "licence": "apache-2.0",
+   "origin": "IFM/FastPAN2",
+   "licence_source": "https://huggingface.co/IFM/FastPAN2/blob/b2f91665df6f28e4427f21fcf3a6d01a71a2e8ae/README.md",
+   "gated": false
+  },
+  "pan2_text": {
+   "repo": "Comfy-Org/PAN2",
+   "revision": "318dce05ad26deaf6c5f44cb1c4cd63c93f30597",
+   "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+   "folder": "text_encoders",
+   "name": "qwen3.5_9b_int8_convrot.safetensors",
+   "bytes": 9748121532,
+   "sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+   "licence": "apache-2.0",
+   "origin": "Qwen/Qwen3.5-9B",
+   "licence_source": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/LICENSE",
+   "gated": false
+  },
+  "pan2_vae": {
+   "repo": "Comfy-Org/PAN2",
+   "revision": "318dce05ad26deaf6c5f44cb1c4cd63c93f30597",
+   "path": "vae/wan2.2_vae.safetensors",
+   "folder": "vae",
+   "name": "wan2.2_vae.safetensors",
+   "bytes": 1409400960,
+   "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+   "licence": "apache-2.0",
+   "origin": "Wan-AI/Wan2.2-TI2V-5B",
+   "licence_source": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/blob/921dbaf3f1674a56f47e83fb80a34bac8a8f203e/README.md",
+   "gated": false
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "project": "example",
+ "format": "portrait",
+ "look": "warm",
+ "scenes": [
+  {
+   "name": "espresso",
+   "image_text": "An unbranded matte black espresso cup on a wooden window sill, snow falling outside, warm side light, 35mm photo, shallow depth of field.",
+   "images": 3,
+   "text": "Use the provided start image as the first frame. Steam rises slowly from the cup, snow falls outside. The camera slowly pushes in. Sound: a quiet room, a soft crackle of a wood stove. No music, no voices.",
+   "seconds": 5,
+   "variants": 2
+  },
+  {
+   "name": "lighthouse",
+   "image_text": "A small white lighthouse on a dark rock at dusk, heavy swell, wet stone in the foreground, its lamp just switched on, a warm beam in thin mist, deep blue sky, wide 28mm photo, long exposure feeling.",
+   "images": 3,
+   "text": "Use the provided start image as the first frame. Waves roll against the rock and spray drifts past, the beam of the lamp turns slowly through the mist. The camera holds still. Sound: deep waves, wind. No music, no voices.",
+   "seconds": 6,
+   "look": "cinema",
+   "variants": 2
+  },
+  {
+   "name": "terrarium",
+   "image_text": "A glass terrarium with moss, ferns and a tiny stream on a walnut table, morning sun through a window on the left, fine mist inside the glass, macro photo, soft background.",
+   "images": 2,
+   "text": "Use the provided start image as the first frame. The tiny stream flows, mist drifts through the ferns, drops run down the glass. The camera glides slowly to the right. Sound: gentle water. No music, no voices.",
+   "seconds": 5,
+   "loop": true,
+   "variants": 2
+  }
+ ]
+}
