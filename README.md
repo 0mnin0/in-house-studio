@@ -14,53 +14,38 @@ You need Windows 11, an NVIDIA card and [Claude Code](https://claude.com/claude-
 2. Open the folder in Claude Code.
 3. Write: *Set up my studio. I'm in Austria and I make videos for clients.*
 
-Before anything is downloaded you see a table like this one. It's from our laptop:
+Before anything is downloaded you see a table like this one. It's from our laptop, with the engines already there. The conditions and their links come right below it.
 
 ```
-Your PC   RTX 4080 Laptop, 12 GB  |  32 GB memory  |  23 GB disk space left  |  Windows 11
+Your PC   RTX 4080 Laptop, 12 GB  |  32 GB memory  |  21 GB disk space left  |  Windows 11
 
-Engine         You get                Download  Fits        5 s clip      Licence
-Z-Image Turbo  pictures               12 GB     needs 7 GB  not tested    tell me country,
-                                                more disk                 use and revenue
-                                                space
-FLUX.3 Klein   pictures               11 GB     needs 5 GB  15 s/picture  tell me country,
-                                                more disk                 use and revenue
-                                                space
-LTX-2.5        clips with sound       41 GB     needs 46    1.5 min       tell me country,
-                                                GB more                   use and revenue
-                                                disk space
-Wan 2.2 14B    sharper clips, silent  42 GB     needs 47    5.7 min       tell me country,
-                                                GB more                   use and revenue
-                                                disk space
-PAN 2          longer clips, silent   39 GB     needs 43    2.5 min       tell me country,
-                                                GB more                   use and revenue
-                                                disk space
+Engine         You get                Download  Fits        5 s clip      Client work,
+                                                                          Austria
+Z-Image Turbo  pictures               12 GB     measured    14 s/picture  yes
+FLUX.3 Klein   pictures               11 GB     measured    15 s/picture  with conditions
+LTX-2.5        clips with sound       41 GB     measured    1.5 min       with conditions
+Wan 2.2 14B    sharper clips, silent  42 GB     measured    5.7 min       yes
+PAN 2          longer clips, silent   39 GB     measured    2.5 min       yes
 
 Times from our test laptop, yours will differ. Not legal advice. Licences read on 1 Jan
 2027.
-
-For the licences: studio check --country Austria --use private|own_business|client_work
---revenue under_5m|under_10m|more
-
-Less than 40 GB of disk space left. The studio then works in its low-disk mode, which can
-be a bit slower.
 ```
 
-Only looking? Open PowerShell in the folder and type `.\studio check`. It changes nothing and downloads nothing.
+Only looking? Open PowerShell in the folder and type `.\studio.cmd check`. It changes nothing and downloads nothing.
 
-## Four engines, pick what you need
+## Five engines, pick what you need
 
 | | Pictures | Clips with sound | Sharper clips, silent | Longer clips, silent |
 |---|---|---|---|---|
 | Model | Z-Image Turbo or FLUX.3 Klein | LTX-2.5 | Wan 2.2, 14B | PAN 2 |
 | Download | 12 GB or 11 GB | 41 GB | 42 GB | 39 GB |
-| One on our laptop | not tested yet or 15 s | 5 s in 1.5 min | 5 s in about 6 min | 5 s in 2.5 min, 10 s in 4.8 min |
-| Measured on | 0 or 42 pictures | 90 clips | 10 clips | 2 clips |
+| One on our laptop | 14 s or 15 s | 5 s in 1.5 min | 5 s in about 6 min | 5 s in 2.5 min, 10 s in 4.8 min |
+| Measured on | 3 or 42 pictures | 90 clips | 10 clips | 2 clips |
 | Licence | Apache 2.0 or with conditions | with conditions | Apache 2.0 | Apache 2.0 |
 
 Laptop: RTX 4080 Laptop with 12 GB, 32 GB of memory, Windows 11, ComfyUI 0.50.0, 30 and 31 December 2026, in the middle of all runs. With other programs open it took up to five times as long for a picture. It's the only PC we've measured. On a card with less memory nobody has tested it yet, and the table says so.
 
-**"With conditions"** means: LTX-2.5 and FLUX.3 Klein can be used for paid work below a yearly revenue limit (10 and 5 million US dollars, affiliates counted in), results have to be recognisable as AI-made, and you accept the terms yourself on the model page. The setup shows the conditions, the link and the date we read them. Z-Image Turbo, Wan 2.2 and PAN 2 are Apache 2.0, without a revenue limit.
+**"With conditions"** means: LTX-2.5 and FLUX.3 Klein can be used for paid work below a yearly revenue limit (10 and 5 million US dollars, affiliates counted in), published results have to be marked as AI-made (LTX-2.5 always, FLUX.3 Klein wherever the law asks for it), and you accept the terms yourself on the model page. The setup shows all conditions, the link and the date we read them. Z-Image Turbo, Wan 2.2 and PAN 2 are Apache 2.0, without a revenue limit.
 
 ## Then you write things like
 
@@ -77,7 +62,7 @@ Claude looks at still frames of every clip, sorts out the broken ones and tells 
 
 - **A good first picture matters more than the video model.** Three variants, pick one, then move it.
 - **Describe only what changes.** The look is already in the picture.
-- **One start setting halved the time.** `--fast-disk` took a 3-second test from 66 to 32 seconds on our laptop. `studio measure` tries the settings on your PC and keeps the fastest one that gives the same picture.
+- **One start setting can halve the time.** With plenty of disk space, `--fast-disk` took a 3-second test from 66 to 32 seconds on our laptop. In the low-disk mode it made no difference, about 60 seconds either way. `studio measure` tries the settings on your PC and keeps the fastest one that gives nearly the same picture.
 - **Memory is the tight spot, not the graphics card.** While a clip was being made, our 32 GB were almost full at times and Windows used 10 GB of disk space and more for a while. Keep 40 GB free. Below that the studio starts ComfyUI in a low-disk mode and says so.
 - **Plan for rejects.** For one 20-second film we made 42 clips and used nine.
 
@@ -102,7 +87,7 @@ The first reads the licence of any model on Hugging Face and shows the lines abo
 
 ## What it puts on your PC
 
-Everything stays in this one folder: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), the models and your results. Every file comes from its official page in a fixed version and is compared with its checksum. ComfyUI only listens on your own computer. No admin rights, no autostart, no telemetry from us. `.\studio remove` shows the list first.
+Everything stays in this one folder: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), the models and your results. Every file comes from its official page in a fixed version and is compared with its checksum. ComfyUI only listens on your own computer. No admin rights, no autostart, no telemetry from us. `.\studio.cmd remove` shows the list first.
 
 Finished pictures and clips carry a machine-readable AI label. Your prompt isn't in them. It stays in `logs/` on your PC.
 

@@ -211,7 +211,7 @@ function Show-Check($r) {
     if ($fits) {
         $installed = @($r.engines | Where-Object { $_.installed } | ForEach-Object { $_.name })
         if ($installed.Count) { $notes += "Already installed: $($installed -join ', ')." }
-        if ($pc.disk_free_gb -lt $LOW_DISK_GB) { $notes += "Less than $LOW_DISK_GB GB of disk space left. The studio then works in its low-disk mode, which can be a bit slower." }
+        if ($pc.disk_free_gb -lt $LOW_DISK_GB) { $notes += "Less than $LOW_DISK_GB GB of disk space left. The studio then works in its low-disk mode, which can be slower." }
         if ($card.used_mib -gt 3584 -or $card.busy_percent -gt 40) { $notes += "The graphics card is busy ($([math]::Round($card.used_mib / 1024, 1).ToString([Globalization.CultureInfo]::InvariantCulture)) GB in use, $($card.busy_percent)% load). Close games and other AI programs first." }
         if ($pc.on_battery) { $notes += 'Running on battery. Plug in the power supply, the card is much slower without it.' }
         if ("$($card.driver)" -match '^(\d+)' -and [int]$Matches[1] -lt 580) { $notes += "The graphics driver $($card.driver) is older than 580 and may be too old for ComfyUI $($Models.program.version). Get a new one from nvidia.com." }

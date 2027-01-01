@@ -30,7 +30,7 @@ def master(file, seconds=1.5, size=(544, 960), with_sound=True):
         a.codec_context.layout = "stereo"
     for i in range(int(round(seconds * 24))):
         f = np.stack([(np.sin((x + 4 * i) / 60) + 1) * 90 + 30, (np.sin((y - 3 * i) / 75) + 1) * 80 + 30, (np.sin((x + y) / 90) + 1) * 70 + 40], 2).astype(np.uint8)
-        fr = av.VideoFrame.from_ndarray(f, format="rgb24").reformat(format="yuv422p10le", dst_colorspace="ITU709", dst_color_range="MPEG")
+        fr = av.VideoFrame.from_ndarray(f, format="rgb24").reformat(format="yuv422p10le", dst_colorspace="ITU709", dst_color_range="MPEG", threads=1)
         fr.pts = i
         for p in v.encode(fr):
             c.mux(p)

@@ -185,7 +185,10 @@
     "zimage_vae"
    ],
    "licence": "apache-2.0",
-   "measured": null
+   "measured": {
+    "seconds": 14,
+    "runs": 3
+   }
   },
   "flux": {
    "name": "FLUX.3 Klein",

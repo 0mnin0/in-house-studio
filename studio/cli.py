@@ -518,7 +518,7 @@ def start(switches=None, timeout=240):
     switches = list(profile()["switches"] if switches is None else switches)
     if free_gb() < LOW_DISK_GB:
         switches += [x for x in LOW_DISK_SWITCHES if x not in switches]
-        say(f"Only {free_gb():.0f} GB of disk space left: ComfyUI starts in its low-disk mode, that can be a bit slower. From {LOW_DISK_GB:.0f} GB on it runs normally.")
+        say(f"Only {free_gb():.0f} GB of disk space left: ComfyUI starts in its low-disk mode, that can be slower. From {LOW_DISK_GB:.0f} GB on it runs normally.")
     line = [sys.executable, "-s", "-B", main, "--listen", "127.0.0.1", "--port", str(PORT), "--base-directory", DATA,
             "--disable-auto-launch", "--disable-metadata", "--disable-all-custom-nodes", "--offline", *os.environ.get("STUDIO_SWITCHES", "").split(), *switches]
     path = os.path.join(LOGS, "comfyui.log")
@@ -908,6 +908,9 @@ def b_measure(a):
     choose("ltx", "clips")
     stay_awake()
     wait_for_card()
+    low = free_gb() < LOW_DISK_GB
+    if low:
+        say(f"Less than {LOW_DISK_GB:.0f} GB of disk space left. The result only counts for the low-disk mode. Measure again when there is more space.")
     image = a.image or example_picture()
     p, begin, last = "measure", time.time(), 0
     took = lambda: time.time() - begin
@@ -976,7 +979,7 @@ def b_measure(a):
                 size, part = s, t
     g = nvidia(["driver_version"]) or {}
     write(PROFILE, {**(read(PROFILE) or {}), "measured_on": res["time"], "switches": SWITCHES[best], "switches_name": best, "ltx": {"size": size, "decoder": part},
-                    "seconds": {n: w.get("seconds") for n, w in res["sizes"].items()}, "driver": g.get("driver_version")})
+                    "low_disk_mode": low, "seconds": {n: w.get("seconds") for n, w in res["sizes"].items()}, "driver": g.get("driver_version")})
     off()
     say(f"\nRemembered: {best}, size {size}, decoder {part}. Everything in {path}")
 
@@ -1230,7 +1233,7 @@ def b_status(_):
             say(f"{f}: {len(n['pictures'])} pictures, {len(n['clips'])} clips, {len(n['errors'])} errors")
     p = read(PROFILE) or {}
     if "measured_on" in p:
-        say(f"Measured on {p['measured_on'][:10]}: {p['switches_name']}, size {p['ltx']['size']}, decoder {p['ltx']['decoder']}")
+        say(f"Measured on {p['measured_on'][:10]}: {p['switches_name']}, size {p['ltx']['size']}, decoder {p['ltx']['decoder']}" + (" (in the low-disk mode, measure again with more space)" if p.get("low_disk_mode") and free_gb() >= LOW_DISK_GB else ""))
     return 0
 
 

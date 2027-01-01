@@ -502,6 +502,21 @@ class Film(unittest.TestCase):
         self.assertEqual(L.measure(os.path.join(d, "one.mp4"))["warnings"], [])
 
 
+    def test_no_marks_at_the_edge(self):
+        """With several threads the colour conversion wrote short light lines into the left edge, in files that are 1080 wide."""
+        import look as L
+        import numpy as np
+        file = os.path.join(WORK, "edge.mp4")
+        picture = np.stack([np.tile(np.linspace(0.1, 0.5, 1080, dtype=np.float32), (1920, 1)) * f for f in (1, 0.8, 0.6)], 2)
+        w = L.Writer(file, (1080, 1920), with_sound=False)
+        for _ in range(3):
+            w.frame((picture * 255).round().astype(np.uint8))
+        w.finish(None)
+        for f in L.frames(file):
+            left = f[:, :16].mean((1, 2))
+            self.assertLess(float(np.abs(left - np.median(left)).max()), 0.01)
+
+
 class Remove(unittest.TestCase):
     def test_only_the_own_folder(self):
         around = os.path.join(WORK, "around")

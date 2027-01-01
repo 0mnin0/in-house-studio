@@ -62,8 +62,8 @@ def frames(file, start=0.0, end=None, rate=RATE):
             if due >= stop - 1e-6:
                 return
             if "10" not in fr.format.name and "16" not in fr.format.name:
-                fr = fr.reformat(format="yuv422p10le")               # otherwise the conversion makes 8-bit sources darker
-            a = fr.reformat(format="rgb48le", src_colorspace="ITU709").to_ndarray().astype(np.float32) / 65535.0
+                fr = fr.reformat(format="yuv422p10le", threads=1)    # otherwise the conversion makes 8-bit sources darker
+            a = fr.reformat(format="rgb48le", src_colorspace="ITU709", threads=1).to_ndarray().astype(np.float32) / 65535.0
             while t + 0.5 / source >= due - 1e-6 and due < stop - 1e-6:
                 yield a
                 due += 1.0 / rate
@@ -338,7 +338,7 @@ class Writer:
         self.n = 0
 
     def frame(self, a):
-        f = av.VideoFrame.from_ndarray(a, format="rgb24").reformat(format="yuv420p", dst_colorspace="ITU709", dst_color_range="MPEG", interpolation="LANCZOS")
+        f = av.VideoFrame.from_ndarray(a, format="rgb24").reformat(format="yuv420p", dst_colorspace="ITU709", dst_color_range="MPEG", interpolation="LANCZOS", threads=1)
         f.pts, f.time_base = self.n, 1 / self.rate
         self.n += 1
         for p in self.v.encode(f):
