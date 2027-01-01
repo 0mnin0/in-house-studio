@@ -505,6 +505,14 @@ class Processes(unittest.TestCase):
                 self.assertEqual(C.main(["off"]), 0)
         self.assertFalse(os.path.exists(os.path.join(C.DATA, "server.json")))
 
+    def test_goes_on_when_nobody_reads(self):
+        code = f"import sys; sys.path.insert(0, {os.path.join(ROOT, 'studio')!r}); import cli; [cli.say('x' * 9999) for _ in range(50)]; print('DONE', file=sys.stderr)"
+        p = subprocess.Popen([sys.executable, "-B", "-c", code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        p.stdout.close()
+        self.assertEqual(p.stderr.read().strip(), "DONE")
+        p.stderr.close()
+        self.assertEqual(p.wait(60), 0)
+
     def test_long_commands_never_run_twice(self):
         from unittest import mock
         seen = []

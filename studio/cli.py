@@ -55,7 +55,10 @@ for stream in (sys.stdout, sys.stderr):
 
 
 def say(*x):
-    print(*x, flush=True)
+    try:
+        print(*x, flush=True)
+    except OSError:                                                   # nobody reads any more, as after "| head": a long run still goes on
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
 
 def read(path, otherwise=None):
